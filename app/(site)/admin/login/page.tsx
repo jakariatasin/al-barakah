@@ -1,0 +1,91 @@
+'use client'
+
+import { useEffect, useState } from 'react'
+import Link from 'next/link'
+import { useRouter } from 'next/navigation'
+import { useAuth } from '@/components/auth-provider'
+import { Field, Loading, Notice } from '@/components/ui'
+import { SITE_NAME, SITE_TAGLINE } from '@/lib/constants'
+import { supabaseReady } from '@/lib/supabase'
+
+export default function AdminLoginPage() {
+  const { ready, session, member, memberLoading, signIn } = useAuth()
+  const router = useRouter()
+  const [phone, setPhone] = useState('')
+  const [password, setPassword] = useState('')
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+
+  useEffect(() => {
+    if (!ready || !session || memberLoading) return
+    if (member?.is_admin) router.replace('/admin')
+    else if (member) router.replace('/dashboard')
+  }, [ready, session, member, memberLoading, router])
+
+  const submit = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    setBusy(true)
+    setError('')
+    const result = await signIn(phone, password)
+    setBusy(false)
+    if (result.error) {
+      setError(result.error)
+      return
+    }
+    router.replace('/admin')
+  }
+
+  if (!ready) return <Loading label="প্রস্তুত হচ্ছে…" />
+  if (session) return null
+
+  return (
+    <div className="auth-wrap">
+      <div className="auth-card">
+        <div className="auth-brand">
+          <img src="/logo.jpg" alt="" />
+          <div>
+            <strong>{SITE_NAME}</strong>
+            <span>{SITE_TAGLINE}</span>
+          </div>
+        </div>
+
+        <h1 className="auth-title">অ্যাডমিন লগইন</h1>
+        <p className="auth-sub">মোবাইল নম্বর ও পাসওয়ার্ড দিয়ে প্রবেশ করুন</p>
+
+        <form className="form" onSubmit={submit}>
+          <Field label="মোবাইল নম্বর" required hint="যে নম্বর দিয়ে অ্যাকাউন্ট খোলা হয়েছে">
+            <input
+              type="tel"
+              name="phone"
+              autoComplete="tel"
+              inputMode="numeric"
+              placeholder="01XXXXXXXXX"
+              value={phone}
+              onChange={(e) => setPhone(e.target.value)}
+              required
+            />
+          </Field>
+          <Field label="পাসওয়ার্ড" required>
+            <input
+              type="password"
+              name="password"
+              autoComplete="current-password"
+              placeholder="আপনার পাসওয়ার্ড"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              required
+            />
+          </Field>
+          {error && <Notice tone="error">{error}</Notice>}
+          <button type="submit" className="btn btn-primary btn-block" disabled={busy || !supabaseReady}>
+            {busy ? 'প্রবেশ করা হচ্ছে…' : 'লগইন করুন'}
+          </button>
+        </form>
+
+        <div className="auth-help">
+          পাসওয়ার্ড ভুলে গেলে বা অ্যাকাউন্ট না থাকলে সমিতির অ্যাডমিনের সঙ্গে যোগাযোগ করুন। <Link href="/contact">যোগাযোগের পাতা</Link>
+        </div>
+      </div>
+    </div>
+  )
+}
