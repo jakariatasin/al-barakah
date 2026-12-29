@@ -1,5 +1,6 @@
 'use client'
 
+import Image from 'next/image'
 import Link from 'next/link'
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
@@ -9,7 +10,7 @@ import { SITE_NAME, SITE_TAGLINE } from '@/lib/constants'
 import { supabaseReady } from '@/lib/supabase'
 
 export default function LoginPage() {
-  const { ready, session, member, memberLoading, signIn } = useAuth()
+  const { ready, session, member, memberLoading, memberError, signIn, signOut } = useAuth()
   const router = useRouter()
   const [phone, setPhone] = useState('')
   const [password, setPassword] = useState('')
@@ -37,13 +38,42 @@ export default function LoginPage() {
   }
 
   if (!ready) return <Loading label="প্রস্তুত হচ্ছে…" />
-  if (session) return null
+  if (session && memberLoading) return <Loading label="সদস্য তথ্য যাচাই হচ্ছে…" />
+  if (session && !member) {
+    return (
+      <div className="auth-wrap">
+        <div className="auth-card">
+          <h1 className="auth-title">সদস্য রেকর্ড পাওয়া যায়নি</h1>
+          <p className="auth-sub">
+            {memberError && memberError !== 'missing'
+              ? 'সদস্য তথ্য আনা যায়নি। একটু পরে আবার চেষ্টা করুন।'
+              : 'এই লগইনের সঙ্গে কোনো সদস্য রেকর্ড যুক্ত নেই। অ্যাডমিনের সঙ্গে যোগাযোগ করুন।'}
+          </p>
+          <div className="actions">
+            <button type="button" className="btn btn-primary" onClick={() => window.location.reload()}>
+              আবার চেষ্টা করুন
+            </button>
+            <button
+              type="button"
+              className="btn btn-outline"
+              onClick={async () => {
+                await signOut()
+              }}
+            >
+              লগআউট
+            </button>
+          </div>
+        </div>
+      </div>
+    )
+  }
+  if (session) return <Loading label="প্যানেলে পাঠানো হচ্ছে…" />
 
   return (
     <div className="auth-wrap">
       <div className="auth-card">
         <div className="auth-brand">
-          <img src="/logo.jpg" alt="" />
+          <Image src="/logo.jpg" alt="" width={56} height={56} />
           <div>
             <strong>{SITE_NAME}</strong>
             <span>{SITE_TAGLINE}</span>

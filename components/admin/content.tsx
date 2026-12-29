@@ -4,7 +4,8 @@ import { useState } from 'react'
 import { Badge, Card, Empty, Field, Notice, Table } from '@/components/ui'
 import type { AdminData } from '@/lib/admin-data'
 import { PROJECT_STATUS } from '@/lib/labels'
-import { dateLabel, dateShort, tk, todayISO } from '@/lib/format'
+import { dateShort, timestampDateLabel, timestampDateShort, tk, todayISO } from '@/lib/format'
+import { isHttpUrl } from '@/lib/urls'
 import { supabase } from '@/lib/supabase'
 import type { DocumentItem, Project } from '@/lib/types'
 
@@ -167,8 +168,8 @@ export function DocumentsTab({ data, reload }: { data: AdminData; reload: () => 
       setNote({ tone: 'error', text: 'নথির নাম ও লিংক দিন।' })
       return
     }
-    if (!/^https?:\/\//i.test(url)) {
-      setNote({ tone: 'error', text: 'লিংক https:// দিয়ে শুরু হতে হবে।' })
+    if (!isHttpUrl(url)) {
+      setNote({ tone: 'error', text: 'লিংক http:// বা https:// দিয়ে শুরু হতে হবে।' })
       return
     }
     setBusy(true)
@@ -249,7 +250,7 @@ export function DocumentsTab({ data, reload }: { data: AdminData; reload: () => 
                 </td>
                 <td>{doc.category || '—'}</td>
                 <td>{doc.published ? <Badge tone="green">প্রকাশিত</Badge> : <Badge>লুকানো</Badge>}</td>
-                <td>{dateShort(doc.created_at)}</td>
+                <td>{timestampDateShort(doc.created_at)}</td>
                 <td className="right">
                   <button type="button" className="btn btn-ghost btn-xs" disabled={busy} onClick={() => void remove(doc)}>মুছুন</button>
                 </td>
@@ -344,7 +345,7 @@ export function AnnouncementsTab({ data, reload }: { data: AdminData; reload: ()
                   <div style={{ fontWeight: 600 }}>{a.title}</div>
                   <div className="small muted" style={{ maxWidth: 480 }}>{a.body}</div>
                 </td>
-                <td>{dateLabel(a.created_at)}</td>
+                <td>{timestampDateLabel(a.created_at)}</td>
                 <td>
                   {a.pinned ? <Badge tone="gold">গুরুত্বপূর্ণ</Badge> : <Badge tone="green">প্রকাশিত</Badge>}
                 </td>

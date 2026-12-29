@@ -1,11 +1,12 @@
 import type { Metadata } from 'next'
+import Image from 'next/image'
 import Link from 'next/link'
 import { Card, SectionHead, Stat } from '@/components/ui'
 import { getSettings, getStats } from '@/lib/content'
 import { bn, num, tk } from '@/lib/format'
 import { ANNUAL_MULTIPLIER, SITE_MOTTO, SITE_NAME, START_YEAR } from '@/lib/constants'
 
-export const dynamic = 'force-dynamic'
+export const revalidate = 60
 
 export const metadata: Metadata = { title: 'আমাদের সম্পর্কে' }
 
@@ -34,6 +35,7 @@ const RULES = [
 
 export default async function AboutPage() {
   const [stats, settings] = await Promise.all([getStats(), getSettings()])
+  const statsUnavailable = Boolean(stats.error)
 
   return (
     <div className="page page-narrow">
@@ -42,10 +44,12 @@ export default async function AboutPage() {
         <p className="page-sub">{SITE_MOTTO}</p>
       </div>
 
-      <img
+      <Image
         src="/header.jpg"
         alt={SITE_NAME}
-        style={{ borderRadius: 18, border: '1px solid var(--line)', display: 'block' }}
+        width={1200}
+        height={360}
+        style={{ borderRadius: 18, border: '1px solid var(--line)', display: 'block', width: '100%', height: 'auto' }}
       />
 
       <Card>
@@ -65,9 +69,9 @@ export default async function AboutPage() {
 
       <section className="grid-4">
         <Stat label="প্রতিষ্ঠা" value={bn(START_YEAR)} hint="যাত্রা শুরু" tone="navy" />
-        <Stat label="সদস্য" value={`${num(stats.members)} জন`} hint="সক্রিয়" tone="green" />
-        <Stat label="মোট সঞ্চয়" value={tk(stats.savings)} hint="সংগৃহীত" tone="blue" />
-        <Stat label="প্রকল্প" value={`${num(stats.projects)}টি`} hint="প্রকাশিত" tone="amber" />
+        <Stat label="সদস্য" value={statsUnavailable ? '—' : `${num(stats.data.members)} জন`} hint={statsUnavailable ? 'এখন আনা যায়নি' : 'সক্রিয়'} tone="green" />
+        <Stat label="মোট সঞ্চয়" value={statsUnavailable ? '—' : tk(stats.data.savings)} hint={statsUnavailable ? 'এখন আনা যায়নি' : 'সংগৃহীত'} tone="blue" />
+        <Stat label="প্রকল্প" value={statsUnavailable ? '—' : `${num(stats.data.projects)}টি`} hint={statsUnavailable ? 'এখন আনা যায়নি' : 'প্রকাশিত'} tone="amber" />
       </section>
 
       <section className="section">
@@ -98,13 +102,25 @@ export default async function AboutPage() {
         <h2 className="card-title">যোগাযোগের ঠিকানা</h2>
         <dl className="kv" style={{ marginTop: 12 }}>
           <dt>সমিতি</dt>
-          <dd>{settings.org_name || SITE_NAME}</dd>
+          <dd>{settings.data.org_name || SITE_NAME}</dd>
           <dt>ঠিকানা</dt>
-          <dd>{settings.address || 'শীঘ্রই যুক্ত করা হবে'}</dd>
+          <dd>{settings.data.address || 'শীঘ্রই যুক্ত করা হবে'}</dd>
           <dt>মোবাইল</dt>
-          <dd>{settings.phone || 'শীঘ্রই যুক্ত করা হবে'}</dd>
+          <dd>{settings.data.phone || 'শীঘ্রই যুক্ত করা হবে'}</dd>
           <dt>ইমেইল</dt>
-          <dd>{settings.email || 'শীঘ্রই যুক্ত করা হবে'}</dd>
+          <dd>{settings.data.email || 'শীঘ্রই যুক্ত করা হবে'}</dd>
+          {settings.data.tagline ? (
+            <>
+              <dt>স্লোগান</dt>
+              <dd>{settings.data.tagline}</dd>
+            </>
+          ) : null}
+          {settings.data.established ? (
+            <>
+              <dt>প্রতিষ্ঠা</dt>
+              <dd>{settings.data.established}</dd>
+            </>
+          ) : null}
         </dl>
         <div className="actions" style={{ marginTop: 16 }}>
           <Link href="/contact" className="btn btn-primary">বার্তা পাঠান</Link>

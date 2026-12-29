@@ -1,17 +1,18 @@
 import type { Metadata } from 'next'
-import { Badge, Card, Empty } from '@/components/ui'
+import { Badge, Card, Empty, Notice } from '@/components/ui'
 import { getDocuments } from '@/lib/content'
-import { dateLabel } from '@/lib/format'
+import { timestampDateLabel } from '@/lib/format'
+import { safeHttpUrl } from '@/lib/urls'
 
-export const dynamic = 'force-dynamic'
+export const revalidate = 60
 
 export const metadata: Metadata = { title: 'নথিপত্র' }
 
 export default async function DocumentsPage() {
   const documents = await getDocuments()
 
-  const groups = new Map<string, typeof documents>()
-  for (const doc of documents) {
+  const groups = new Map<string, typeof documents.data>()
+  for (const doc of documents.data) {
     const key = doc.category?.trim() || 'সাধারণ'
     const list = groups.get(key) ?? []
     list.push(doc)
@@ -25,7 +26,9 @@ export default async function DocumentsPage() {
         <p className="page-sub">গঠনতন্ত্র, নীতিমালা, সভার কার্যবিবরণী ও প্রতিবেদন</p>
       </div>
 
-      {documents.length === 0 ? (
+      {documents.error ? (
+        <Notice tone="warn" title="নথি আনা যায়নি">একটু পরে আবার চেষ্টা করুন।</Notice>
+      ) : documents.data.length === 0 ? (
         <Empty>এখনো কোনো নথি প্রকাশ করা হয়নি।</Empty>
       ) : (
         Array.from(groups.entries()).map(([category, docs]) => (
@@ -38,11 +41,15 @@ export default async function DocumentsPage() {
                     {doc.title}
                   </div>
                   {doc.note && <p className="doc-note">{doc.note}</p>}
-                  <p className="doc-note">প্রকাশ: {dateLabel(doc.created_at)}</p>
+                  <p className="doc-note">প্রকাশ: {timestampDateLabel(doc.created_at)}</p>
                 </div>
-                <a href={doc.url} target="_blank" rel="noopener noreferrer" className="btn btn-outline btn-sm">
-                  দেখুন
-                </a>
+                {safeHttpUrl(doc.url) ? (
+                  <a href={safeHttpUrl(doc.url) ?? '#'} target="_blank" rel="noopener noreferrer" className="btn btn-outline btn-sm">
+                    দেখুন
+                  </a>
+                ) : (
+                  <span className="small muted">লিংক দেখানো যায়নি</span>
+                )}
               </div>
             ))}
           </Card>

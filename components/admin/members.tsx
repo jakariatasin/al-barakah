@@ -3,8 +3,11 @@
 import { useMemo, useState } from 'react'
 import { Badge, Card, Empty, Field, Modal, Notice, Stat, Table } from '@/components/ui'
 import type { AdminData } from '@/lib/admin-data'
-import { nextMemberNo, summarize } from '@/lib/finance'
-import { bn, dateLabel, num, tk } from '@/lib/format'
+import { nextMemberNo } from '@/lib/finance'
+import { summaryOf, totalDue } from '@/lib/admin-data'
+import { bn, num, tk, todayISO } from '@/lib/format'
+import { MIN_PASSWORD_LENGTH } from '@/lib/constants'
+import { passwordIssue } from '@/lib/password'
 import type { Member } from '@/lib/types'
 import { accessToken } from '@/lib/supabase'
 
@@ -18,12 +21,13 @@ export function MembersTab({ data, reload }: { data: AdminData; reload: () => Pr
   const [query, setQuery] = useState('')
 
   const duesByMember = useMemo(() => {
-    const map = new Map<string, ReturnType<typeof summarize>>()
+    const map = new Map<string, { due: number; paidCount: number }>()
     for (const m of data.members) {
-      map.set(m.id, summarize(m, data.deposits.filter((d) => d.member_id === m.id)))
+      const summary = summaryOf(data, m.id)
+      map.set(m.id, { due: summary?.due ?? 0, paidCount: summary?.paid_count ?? 0 })
     }
     return map
-  }, [data.members, data.deposits])
+  }, [data])
 
   const filtered = data.members.filter((m) => {
     if (!query.trim()) return true
@@ -58,9 +62,14 @@ export function MembersTab({ data, reload }: { data: AdminData; reload: () => Pr
       address: String(formData.get('address') || '').trim(),
       is_admin: formData.get('is_admin') === 'on',
       active: formData.get('active') === 'on',
+      joined_on: String(formData.get('joined_on') || todayISO()),
+      dues_start_on: String(formData.get('dues_start_on') || todayISO()),
     }
     if (password) payload.password = password
-    if (editing) payload.id = editing.id
+    if (editing) {
+      payload.id = editing.id
+      if (editing.updated_at) payload.updated_at = editing.updated_at
+    }
 
     if (!payload.name) {
       setNote({ tone: 'error', text: 'সদস্যের নাম লিখুন।' })
@@ -70,9 +79,12 @@ export function MembersTab({ data, reload }: { data: AdminData; reload: () => Pr
       setNote({ tone: 'error', text: 'সঠিক ১১ ডিজিটের মোবাইল নম্বর দিন (যেমন 01712345678)।' })
       return
     }
-    if (!editing && password.length < 6) {
-      setNote({ tone: 'error', text: 'নতুন সদস্যের জন্য অন্তত ৬ অক্ষরের পাসওয়ার্ড দিন।' })
-      return
+    if (!editing || password) {
+      const issue = passwordIssue(password)
+      if (issue) {
+        setNote({ tone: 'error', text: issue })
+        return
+      }
     }
 
     setBusy(true)
@@ -124,7 +136,12 @@ export function MembersTab({ data, reload }: { data: AdminData; reload: () => Pr
       if (!res.ok) {
         setNote({ tone: 'error', text: reply.error || 'পরিবর্তন করা যায়নি।' })
       } else {
-        setNote({ tone: 'success', text: `${member.name} — ${member.active ? 'নিষ্ক্রিয়' : 'সক্রিয়'} করা হয়েছে।` })
+        setNote({
+          tone: 'success',
+          text: member.active
+            ? `${member.name} — নিষ্ক্রিয় করা হয়েছে। লগইন বন্ধ, নতুন জমা ও আবেদন বন্ধ; পুরোনো হিসাব অ্যাডমিন দেখতে পারবেন।`
+            : `${member.name} — সক্রিয় করা হয়েছে।`,
+        })
         await reload()
       }
     } catch {
@@ -140,8 +157,8 @@ export function MembersTab({ data, reload }: { data: AdminData; reload: () => Pr
       <div className="grid-4">
         <Stat label="মোট সদস্য" value={`${num(data.members.length)} জন`} hint={`সক্রিয় ${num(data.members.length - inactiveCount)} জন`} tone="navy" />
         <Stat label="অ্যাডমিন" value={`${num(adminCount)} জন`} hint="সর্বোচ্চ ৩ জন" tone="blue" />
-        <Stat label="নিষ্ক্রিয়" value={`${num(inactiveCount)} জন`} hint="লগইন বন্ধ নয়" tone="amber" />
-        <Stat label="মোট বকেয়া" value={tk(Array.from(duesByMember.values()).reduce((s, d) => s + d.due, 0))} tone="red" />
+        <Stat label="নিষ্ক্রিয়" value={`${num(inactiveCount)} জন`} hint="লগইন ও নতুন জমা বন্ধ" tone="amber" />
+        <Stat label="মোট বকেয়া" value={tk(totalDue(data))} hint="সব সদস্য" tone="red" />
       </div>
 
       <Card
@@ -194,7 +211,7 @@ export function MembersTab({ data, reload }: { data: AdminData; reload: () => Pr
         )}
         <p className="table-note">
           সদস্য যোগ করলে সাথে সাথে লগইন অ্যাকাউন্ট তৈরি হয় (মোবাইল নম্বর + পাসওয়ার্ড)।
-          সদস্যপদ শুরুর তারিখ: {dateLabel(data.members[0]?.joined_on ?? null)}।
+          পুরোনো সদস্যদের বকেয়া ডিফল্টভাবে ২০২৬ জানুয়ারি থেকে গণনা হয়। নতুন সদস্যের বকেয়া তাঁর যোগদানের মাস থেকে শুরু হয় — সম্পাদনা করে বদলানো যায়।
         </p>
       </Card>
 
@@ -245,6 +262,15 @@ export function MembersTab({ data, reload }: { data: AdminData; reload: () => Pr
             <input name="address" defaultValue={editing?.address ?? ''} maxLength={200} placeholder="গ্রাম/শহর, জেলা" />
           </Field>
 
+          <div className="form-grid">
+            <Field label="যোগদানের তারিখ" required>
+              <input name="joined_on" type="date" defaultValue={editing?.joined_on ?? todayISO()} required />
+            </Field>
+            <Field label="বকেয়া শুরুর মাস" required hint="এই মাস থেকে মাসিক বকেয়া গণনা হবে">
+              <input name="dues_start_on" type="date" defaultValue={editing?.dues_start_on ?? todayISO()} required />
+            </Field>
+          </div>
+
           <Field
             label={editing ? 'নতুন পাসওয়ার্ড' : 'পাসওয়ার্ড'}
             required={!editing}
@@ -253,14 +279,14 @@ export function MembersTab({ data, reload }: { data: AdminData; reload: () => Pr
                 ? editing.auth_id
                   ? 'খালি রাখলে পাসওয়ার্ড বদলাবে না'
                   : 'এই সদস্যের লগইন নেই — অ্যাকাউন্ট তৈরি করতে পাসওয়ার্ড দিন'
-                : 'অন্তত ৬ অক্ষর'
+                : `অন্তত ${MIN_PASSWORD_LENGTH} অক্ষর, অক্ষর ও সংখ্যাসহ`
             }
           >
             <input
               name="password"
               type="password"
               autoComplete="new-password"
-              minLength={editing ? 0 : 6}
+              minLength={editing ? 0 : MIN_PASSWORD_LENGTH}
               required={!editing}
               placeholder={
                 editing
@@ -286,7 +312,7 @@ export function MembersTab({ data, reload }: { data: AdminData; reload: () => Pr
           <Notice tone="info">
             {editing
               ? 'মোবাইল নম্বর বদলালে লগইনের ঠিকানাও বদলে যাবে। হার বদলালে বকেয়ার হিসাব নতুন হারে হবে — পুরোনো জমার টাকা অপরিবর্তিত থাকবে।'
-              : 'সদস্য যোগ করলে অ্যাকাউন্ট স্বয়ংক্রিয়ভাবে তৈরি হয়। সদস্যকে মোবাইল নম্বর ও পাসওয়ার্ড জানিয়ে দিন।'}
+              : 'সদস্য যোগ করলে অ্যাকাউন্ট স্বয়ংক্রিয়ভাবে তৈরি হয়। প্রথম লগইনে সদস্যকে নিজের পাসওয়ার্ড বদলাতে হবে।'}
           </Notice>
 
           {note && <Notice tone={note.tone === 'success' ? 'success' : 'error'}>{note.text}</Notice>}

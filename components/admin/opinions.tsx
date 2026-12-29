@@ -5,7 +5,7 @@ import { Badge, Card, Empty, Field, Notice, Stat } from '@/components/ui'
 import type { AdminData } from '@/lib/admin-data'
 import { memberName } from '@/lib/admin-data'
 import { OPINION_STATUS } from '@/lib/labels'
-import { bn, dateLabel, num, timeLabel } from '@/lib/format'
+import { bn, num, timeLabel, timestampDateLabel } from '@/lib/format'
 import { supabase } from '@/lib/supabase'
 import type { Opinion } from '@/lib/types'
 
@@ -133,7 +133,7 @@ export function OpinionsTab({ data, reload }: { data: AdminData; reload: () => P
 
                   {o.reply && (
                     <div className="notice notice-success" style={{ marginTop: 10 }}>
-                      <strong className="notice-title">উত্তর ({dateLabel(o.replied_at)})</strong>
+                      <strong className="notice-title">উত্তর ({timestampDateLabel(o.replied_at)})</strong>
                       {o.reply}
                     </div>
                   )}

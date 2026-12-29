@@ -1,7 +1,10 @@
 import { supabase } from '@/lib/supabase'
+import { fetchAllRows } from '@/lib/pagination'
 import type {
-  Announcement, AuditEntry, Deposit, DocumentItem, Installment, Investment,
-  LedgerEntry, Member, Message, Opinion, Project, Settings,
+  Announcement, AuditEntry, Deposit, DocumentItem, FinanceOverview,
+  Installment, Investment, InvestmentTotals, LedgerEntry, LedgerTotals,
+  Member, MemberFinanceSummary, Message, MonthlyCollection, Opinion,
+  Project, Settings,
 } from '@/lib/types'
 
 export type AdminData = {
@@ -18,54 +21,74 @@ export type AdminData = {
   audit: AuditEntry[]
   settings: Settings
   total: number
+  summaries: Record<string, MemberFinanceSummary>
+  ledgerTotals: LedgerTotals
+  overview: FinanceOverview
+  monthly: MonthlyCollection[]
+  investmentTotals: InvestmentTotals
+}
+
+function asSummaryMap(rows: MemberFinanceSummary[] | null): Record<string, MemberFinanceSummary> {
+  const map: Record<string, MemberFinanceSummary> = {}
+  for (const row of rows ?? []) map[row.member_id] = row
+  return map
 }
 
 export async function loadAdminData(): Promise<{ data: AdminData | null; error: string | null }> {
   const db = supabase()
 
-  // জমার সংখ্যা সবচেয়ে দ্রুত বাড়ে — ১০০০ করে পেজ নিয়ে সর্বোচ্চ ৫০০০টি আনি
-  const deposits: Deposit[] = []
-  let depositError: { message: string } | null = null
-  for (let page = 0; page < 5; page++) {
-    const { data, error } = await db
-      .from('deposits')
-      .select('*')
-      .order('created_at', { ascending: false })
-      .range(page * 1000, page * 1000 + 999)
-    if (error) {
-      depositError = error
-      break
-    }
-    const rows = (data ?? []) as Deposit[]
-    deposits.push(...rows)
-    if (rows.length < 1000) break
-  }
-
-  const [members, messages, investments, installments, ledger, projects, documents, announcements, opinions, audit, settings, total] =
-    await Promise.all([
-      db.from('members').select('*').order('member_no'),
-      db.from('messages').select('*').order('created_at', { ascending: false }).limit(200),
-      db.from('investments').select('*').order('created_at', { ascending: false }),
-      db.from('installments').select('*').order('due_on'),
-      db.from('ledger').select('*').order('happened_on', { ascending: false }).limit(1000),
-      db.from('projects').select('*').order('created_at', { ascending: false }),
-      db.from('documents').select('*').order('created_at', { ascending: false }),
-      db.from('announcements').select('*').order('created_at', { ascending: false }),
-      db.from('opinions').select('*').order('created_at', { ascending: false }).limit(300),
-      db.from('audit_log').select('*').order('created_at', { ascending: false }).limit(200),
-      db.from('settings').select('key,value'),
-      db.rpc('association_total'),
-    ])
+  const [
+    members, deposits, messages, investments, installments, ledger,
+    projects, documents, announcements, opinions, audit, settings, total,
+    summaries, ledgerTotals, overview, monthly, investmentTotals,
+  ] = await Promise.all([
+    fetchAllRows<Member>(db, 'members', { orders: [{ column: 'member_no' }, { column: 'id' }] }),
+    fetchAllRows<Deposit>(db, 'deposits', {
+      orders: [{ column: 'created_at', ascending: false }, { column: 'id', ascending: false }],
+    }),
+    db.from('messages').select('*').order('created_at', { ascending: false }).order('id', { ascending: false }).limit(200),
+    fetchAllRows<Investment>(db, 'investments', {
+      orders: [{ column: 'created_at', ascending: false }, { column: 'id', ascending: false }],
+    }),
+    fetchAllRows<Installment>(db, 'installments', {
+      orders: [{ column: 'due_on' }, { column: 'id' }],
+    }),
+    fetchAllRows<LedgerEntry>(db, 'ledger', {
+      orders: [{ column: 'happened_on', ascending: false }, { column: 'id', ascending: false }],
+    }),
+    fetchAllRows<Project>(db, 'projects', {
+      orders: [{ column: 'created_at', ascending: false }, { column: 'id', ascending: false }],
+    }),
+    fetchAllRows<DocumentItem>(db, 'documents', {
+      orders: [{ column: 'created_at', ascending: false }, { column: 'id', ascending: false }],
+    }),
+    fetchAllRows<Announcement>(db, 'announcements', {
+      orders: [{ column: 'created_at', ascending: false }, { column: 'id', ascending: false }],
+    }),
+    fetchAllRows<Opinion>(db, 'opinions', {
+      orders: [{ column: 'created_at', ascending: false }, { column: 'id', ascending: false }],
+    }),
+    db.from('audit_log').select('*').order('created_at', { ascending: false }).order('id', { ascending: false }).limit(200),
+    db.from('settings').select('key,value'),
+    db.rpc('association_total'),
+    db.rpc('admin_member_summaries'),
+    db.rpc('admin_ledger_totals'),
+    db.rpc('admin_finance_overview'),
+    db.rpc('admin_monthly_collections', { p_months: 12 }),
+    db.rpc('admin_investment_totals'),
+  ])
 
   const firstError =
-    depositError || members.error || messages.error || investments.error ||
+    members.error || deposits.error || messages.error || investments.error ||
     installments.error || ledger.error || projects.error || documents.error ||
-    announcements.error || opinions.error || audit.error || settings.error || total.error
+    announcements.error || opinions.error || audit.error || settings.error ||
+    total.error || summaries.error || ledgerTotals.error || overview.error ||
+    monthly.error || investmentTotals.error
 
   if (firstError) {
     return {
       data: null,
-      error: `${firstError.message} — ডেটাবেজ স্কিমা হালনাগাদ করা হয়েছে কি না দেখুন (supabase/schema.sql)।`,
+      error: `${firstError.message} — ডেটাবেজ মাইগ্রেশন চালানো হয়েছে কি না দেখুন (supabase/migrations)।`,
     }
   }
 
@@ -74,31 +97,63 @@ export async function loadAdminData(): Promise<{ data: AdminData | null; error: 
     settingsMap[row.key] = row.value ?? ''
   }
 
+  const overviewData = (overview.data ?? {}) as FinanceOverview
+  const ledgerData = (ledgerTotals.data ?? overviewData.ledger ?? {
+    income: 0, expense: 0, fund: 0, income_count: 0, expense_count: 0,
+  }) as LedgerTotals
+
   return {
     data: {
-      members: (members.data ?? []) as Member[],
-      deposits,
+      members: members.data,
+      deposits: deposits.data,
       messages: (messages.data ?? []) as Message[],
-      investments: (investments.data ?? []) as Investment[],
-      installments: (installments.data ?? []) as Installment[],
-      ledger: (ledger.data ?? []) as LedgerEntry[],
-      projects: (projects.data ?? []) as Project[],
-      documents: (documents.data ?? []) as DocumentItem[],
-      announcements: (announcements.data ?? []) as Announcement[],
-      opinions: (opinions.data ?? []) as Opinion[],
+      investments: investments.data,
+      installments: installments.data,
+      ledger: ledger.data,
+      projects: projects.data,
+      documents: documents.data,
+      announcements: announcements.data,
+      opinions: opinions.data,
       audit: (audit.data ?? []) as AuditEntry[],
       settings: settingsMap,
-      total: Number(total.data ?? 0),
+      total: Number(total.data ?? overviewData.savings ?? 0),
+      summaries: asSummaryMap((summaries.data ?? []) as MemberFinanceSummary[]),
+      ledgerTotals: ledgerData,
+      overview: {
+        savings: Number(overviewData.savings ?? total.data ?? 0),
+        collected_this_month: Number(overviewData.collected_this_month ?? 0),
+        reversed_count: Number(overviewData.reversed_count ?? 0),
+        active_deposit_count: Number(overviewData.active_deposit_count ?? 0),
+        ledger: ledgerData,
+      },
+      monthly: ((monthly.data ?? []) as MonthlyCollection[]).map((row) => ({
+        month: String(row.month).slice(0, 10),
+        total: Number(row.total ?? 0),
+        member_count: Number(row.member_count ?? 0),
+      })),
+      investmentTotals: (investmentTotals.data ?? {
+        pending_count: 0, approved_count: 0, approved_amount: 0, outstanding: 0,
+      }) as InvestmentTotals,
     },
     error: null,
   }
 }
 
-/** এক সদস্যের সব জমা */
 export function depositsOf(data: AdminData, memberId: string): Deposit[] {
   return data.deposits.filter((d) => d.member_id === memberId)
 }
 
 export function memberName(data: AdminData, memberId: string): string {
   return data.members.find((m) => m.id === memberId)?.name ?? 'অজানা সদস্য'
+}
+
+export function summaryOf(data: AdminData, memberId: string): MemberFinanceSummary | null {
+  return data.summaries[memberId] ?? null
+}
+
+export function totalDue(data: AdminData, activeOnly = false): number {
+  return data.members.reduce((sum, member) => {
+    if (activeOnly && !member.active) return sum
+    return sum + Number(data.summaries[member.id]?.due ?? 0)
+  }, 0)
 }

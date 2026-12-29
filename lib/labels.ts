@@ -22,10 +22,6 @@ export const PROJECT_STATUS: Record<Project['status'], { label: string; tone: Ba
   completed: { label: 'সম্পন্ন', tone: 'neutral' },
 }
 
-export function depositLabel(kind: 'monthly' | 'annual', period: string, monthText: string): string {
-  return kind === 'annual' ? `বার্ষিক এককালীন ${period.slice(0, 4)}` : monthText
-}
-
 export const ACTION_LABELS: Record<string, string> = {
   INSERT: 'যোগ',
   UPDATE: 'সম্পাদনা',
@@ -42,4 +38,6 @@ export const ENTITY_LABELS: Record<string, string> = {
   investments: 'বিনিয়োগ',
   installments: 'কিস্তি',
   ledger: 'আয়-ব্যয়',
+  settings: 'সেটিংস',
+  messages: 'বার্তা',
 }

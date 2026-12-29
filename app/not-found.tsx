@@ -1,3 +1,4 @@
+import Image from 'next/image'
 import Link from 'next/link'
 import { SITE_NAME } from '@/lib/constants'
 
@@ -6,7 +7,7 @@ export default function NotFound() {
     <div className="auth-wrap">
       <div className="auth-card">
         <div className="auth-brand">
-          <img src="/logo.jpg" alt="" />
+          <Image src="/logo.jpg" alt="" width={56} height={56} />
           <div>
             <strong>{SITE_NAME}</strong>
             <span>পাতাটি খুঁজে পাওয়া যায়নি</span>

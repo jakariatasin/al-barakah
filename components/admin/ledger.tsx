@@ -15,8 +15,9 @@ export function LedgerTab({ data, reload }: { data: AdminData; reload: () => Pro
   const [busy, setBusy] = useState(false)
   const [note, setNote] = useState<{ tone: 'success' | 'error'; text: string } | null>(null)
 
-  const income = data.ledger.filter((l) => l.kind === 'income').reduce((s, l) => s + Number(l.amount), 0)
-  const expense = data.ledger.filter((l) => l.kind === 'expense').reduce((s, l) => s + Number(l.amount), 0)
+  const income = data.ledgerTotals.income
+  const expense = data.ledgerTotals.expense
+  const visible = data.ledger.filter((l) => !l.reversed_at)
 
   async function addEntry(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -46,16 +47,17 @@ export function LedgerTab({ data, reload }: { data: AdminData; reload: () => Pro
     await reload()
   }
 
-  async function removeEntry(id: number) {
-    if (!window.confirm('এই এন্ট্রিটি মুছে ফেলবেন? এটি অডিট লগে থাকবে।')) return
+  async function reverseEntry(id: number) {
+    const reason = window.prompt('এই এন্ট্রিটি বাতিল করবেন? রেকর্ড মুছে যাবে না।\n\nকারণ (ঐচ্ছিক):', '')
+    if (reason === null) return
     setBusy(true)
-    const { error } = await supabase().from('ledger').delete().eq('id', id)
+    const { error } = await supabase().rpc('reverse_ledger_entry', { p_id: id, p_reason: reason })
     setBusy(false)
     if (error) {
       setNote({ tone: 'error', text: error.message })
       return
     }
-    setNote({ tone: 'success', text: 'এন্ট্রি মুছে ফেলা হয়েছে।' })
+    setNote({ tone: 'success', text: 'এন্ট্রি বাতিল করা হয়েছে।' })
     await reload()
   }
 
@@ -64,9 +66,9 @@ export function LedgerTab({ data, reload }: { data: AdminData; reload: () => Pro
       {note && <Notice tone={note.tone === 'success' ? 'success' : 'error'}>{note.text}</Notice>}
 
       <div className="grid-4">
-        <Stat label="মোট আয়" value={tk(income)} hint={`${num(data.ledger.filter((l) => l.kind === 'income').length)}টি এন্ট্রি`} tone="green" />
-        <Stat label="মোট ব্যয়" value={tk(expense)} hint={`${num(data.ledger.filter((l) => l.kind === 'expense').length)}টি এন্ট্রি`} tone="red" />
-        <Stat label="তহবিলের স্থিতি" value={tk(income - expense)} hint="আয় − ব্যয়" tone={income - expense >= 0 ? 'navy' : 'red'} />
+        <Stat label="মোট আয়" value={tk(income)} hint={`${num(data.ledgerTotals.income_count)}টি এন্ট্রি`} tone="green" />
+        <Stat label="মোট ব্যয়" value={tk(expense)} hint={`${num(data.ledgerTotals.expense_count)}টি এন্ট্রি`} tone="red" />
+        <Stat label="তহবিলের স্থিতি" value={tk(data.ledgerTotals.fund)} hint="আয় − ব্যয়" tone={data.ledgerTotals.fund >= 0 ? 'navy' : 'red'} />
         <Stat label="মোট জমা" value={tk(data.total)} hint="সদস্যদের সঞ্চয়" tone="blue" />
       </div>
 
@@ -111,20 +113,20 @@ export function LedgerTab({ data, reload }: { data: AdminData; reload: () => Pro
             <li>সদস্যদের জমা এখানে নয় — জমা ট্যাব থেকে নিতে হবে।</li>
             <li>এই খাতা শুধু সমিতির প্রকৃত আয় ও ব্যয়ের জন্য।</li>
             <li>প্রতিটি এন্ট্রি অডিট লগে সংরক্ষিত থাকে।</li>
-            <li>ভুল এন্ট্রি মুছে নতুন সঠিক এন্ট্রি দিন।</li>
+            <li>ভুল এন্ট্রি বাতিল করুন — রেকর্ড মুছে যায় না।</li>
           </ul>
           <Notice tone="info" title="তহবিল">
-            বর্তমান তহবিলের স্থিতি: <strong>{tk(income - expense)}</strong>
+            বর্তমান তহবিলের স্থিতি: <strong>{tk(data.ledgerTotals.fund)}</strong>
           </Notice>
         </Card>
       </div>
 
       <Card title="আয়-ব্যয়ের তালিকা">
-        {data.ledger.length === 0 ? (
+        {visible.length === 0 ? (
           <Empty>এখনো কোনো এন্ট্রি নেই।</Empty>
         ) : (
           <Table head={['তারিখ', 'ধরন', 'খাত', 'বিবরণ', 'টাকা', '']} minWidth={720}>
-            {data.ledger.map((l) => (
+            {visible.map((l) => (
               <tr key={l.id}>
                 <td>{dateShort(l.happened_on)}</td>
                 <td>{l.kind === 'income' ? <Badge tone="green">আয়</Badge> : <Badge tone="red">ব্যয়</Badge>}</td>
@@ -134,13 +136,13 @@ export function LedgerTab({ data, reload }: { data: AdminData; reload: () => Pro
                   {l.kind === 'income' ? '+' : '−'} {tk(l.amount)}
                 </td>
                 <td className="right">
-                  <button type="button" className="btn btn-ghost btn-xs" disabled={busy} onClick={() => void removeEntry(l.id)}>মুছুন</button>
+                  <button type="button" className="btn btn-ghost btn-xs" disabled={busy} onClick={() => void reverseEntry(l.id)}>বাতিল</button>
                 </td>
               </tr>
             ))}
           </Table>
         )}
-        <p className="table-note">সর্বশেষ ১০০০টি এন্ট্রি দেখানো হচ্ছে। আজ: {dateLabel(todayISO())}</p>
+        <p className="table-note">যোগফল সম্পূর্ণ খাতা থেকে নেওয়া। আজ: {dateLabel(todayISO())}</p>
       </Card>
     </div>
   )

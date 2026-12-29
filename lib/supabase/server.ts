@@ -16,15 +16,10 @@ export function serverDb(): SupabaseClient | null {
   })
 }
 
-type QueryResult<T> = { data: T | null; error: { message: string } | null }
-
-/** কোনো ত্রুটি হলেও পাতা যেন ভেঙে না পড়ে */
-export async function safe<T>(promise: PromiseLike<QueryResult<T>>, fallback: T): Promise<T> {
-  try {
-    const { data, error } = await promise
-    if (error || data === null) return fallback
-    return data
-  } catch {
-    return fallback
-  }
+export function serviceDb(): SupabaseClient | null {
+  const service = process.env.SUPABASE_SERVICE_ROLE_KEY
+  if (!url || !service) return null
+  return createClient(url, service, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  })
 }

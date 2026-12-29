@@ -3,18 +3,19 @@ import { Card, Notice } from '@/components/ui'
 import { OpinionForm } from '@/components/opinion-form'
 import { getSettings } from '@/lib/content'
 import { SITE_MOTTO, SITE_NAME } from '@/lib/constants'
+import { safeHttpUrl } from '@/lib/urls'
 
-export const dynamic = 'force-dynamic'
+export const revalidate = 60
 
 export const metadata: Metadata = { title: 'যোগাযোগ' }
 
 export default async function ContactPage() {
   const settings = await getSettings()
 
-  const address = settings.address?.trim()
-  const phone = settings.phone?.trim()
-  const email = settings.email?.trim()
-  const facebook = settings.facebook?.trim()
+  const address = settings.data.address?.trim()
+  const phone = settings.data.phone?.trim()
+  const email = settings.data.email?.trim()
+  const facebook = safeHttpUrl(settings.data.facebook)
 
   return (
     <div className="page">
@@ -29,7 +30,7 @@ export default async function ContactPage() {
             <span className="ci-icon" aria-hidden>🏛</span>
             <div>
               <b>সমিতি</b>
-              <span>{settings.org_name || SITE_NAME}</span>
+              <span>{settings.data.org_name || SITE_NAME}</span>
             </div>
           </div>
           <div className="contact-item">

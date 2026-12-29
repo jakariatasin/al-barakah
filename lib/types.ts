@@ -9,7 +9,10 @@ export type Member = {
   active: boolean
   address: string | null
   joined_on: string
+  dues_start_on: string
+  must_change_password: boolean
   created_at: string
+  updated_at?: string
 }
 
 export type DepositKind = 'monthly' | 'annual'
@@ -27,6 +30,7 @@ export type Deposit = {
   reversed_at: string | null
   reversed_by: string | null
   reversal_reason: string | null
+  idempotency_key?: string | null
 }
 
 export type Message = {
@@ -108,6 +112,9 @@ export type Installment = {
   paid_on: string | null
   method: string | null
   created_at: string
+  cancelled_at?: string | null
+  cancelled_by?: string | null
+  cancel_reason?: string | null
 }
 
 export type LedgerKind = 'income' | 'expense'
@@ -121,6 +128,9 @@ export type LedgerEntry = {
   note: string | null
   created_by: string | null
   created_at: string
+  reversed_at?: string | null
+  reversed_by?: string | null
+  reversal_reason?: string | null
 }
 
 export type AuditEntry = {
@@ -135,6 +145,50 @@ export type AuditEntry = {
 }
 
 export type Settings = Record<string, string>
+
+export type MemberFinanceSummary = {
+  member_id: string
+  savings: number
+  paid_keys: string[]
+  unpaid_keys: string[]
+  paid_count: number
+  unpaid_count: number
+  due: number
+  annual_amount: number
+  annual_paid: boolean
+  dues_start_on: string
+  rate: number
+  active: boolean
+}
+
+export type LedgerTotals = {
+  income: number
+  expense: number
+  fund: number
+  income_count: number
+  expense_count: number
+}
+
+export type MonthlyCollection = {
+  month: string
+  total: number
+  member_count: number
+}
+
+export type FinanceOverview = {
+  savings: number
+  collected_this_month: number
+  reversed_count: number
+  active_deposit_count: number
+  ledger: LedgerTotals
+}
+
+export type InvestmentTotals = {
+  pending_count: number
+  approved_count: number
+  approved_amount: number
+  outstanding: number
+}
 
 export type PublicStats = {
   members: number
