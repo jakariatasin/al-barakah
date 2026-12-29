@@ -1,6 +1,5 @@
-@import url('https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&display=swap');
-
 :root {
+  --font-sans: var(--font-kalpurush), 'Noto Sans Bengali', 'Hind Siliguri', sans-serif;
   --navy: #123e5e;
   --navy-2: #174b70;
   --blue: #1477a8;
@@ -38,9 +37,19 @@ body {
   margin: 0;
   background: var(--bg);
   color: var(--ink);
-  font-family: 'Hind Siliguri', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  font-family: var(--font-sans);
   font-size: 16px;
-  line-height: 1.6;
+  line-height: 1.65;
+  font-synthesis: weight;
+}
+
+html,
+body,
+button,
+input,
+select,
+textarea {
+  font-family: var(--font-sans);
 }
 
 img {
