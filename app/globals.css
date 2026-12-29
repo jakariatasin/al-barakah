@@ -727,13 +727,9 @@ button, input, select, textarea {
   color: var(--muted);
 }
 
-input[type='text'],
-input[type='tel'],
-input[type='password'],
-input[type='number'],
-input[type='date'],
-input[type='email'],
-input[type='url'],
+/* Inputs without a type attribute default to text, but input[type='text']
+   does not match them. Style every text-like control, including those. */
+input:not([type='checkbox']):not([type='radio']):not([type='file']):not([type='hidden']):not([type='range']):not([type='color']):not([type='submit']):not([type='button']):not([type='reset']):not([type='image']),
 select,
 textarea {
   width: 100%;
@@ -754,7 +750,7 @@ textarea {
   line-height: 1.6;
 }
 
-input:focus,
+input:not([type='checkbox']):not([type='radio']):not([type='file']):not([type='hidden']):not([type='range']):not([type='color']):not([type='submit']):not([type='button']):not([type='reset']):not([type='image']):focus,
 select:focus,
 textarea:focus {
   border-color: var(--blue);
