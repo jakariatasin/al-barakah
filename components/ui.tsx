@@ -1,4 +1,6 @@
 import type { ReactNode } from 'react'
+import { X } from 'lucide-react'
+import { Icon } from '@/components/icon'
 
 export function cls(...names: (string | false | null | undefined)[]): string {
   return names.filter(Boolean).join(' ')
@@ -74,7 +76,7 @@ export function Stat({
     <div className={cls('stat', `stat-${tone}`)}>
       <div className="stat-top">
         <span className="stat-label">{label}</span>
-        {icon && <span className="stat-icon" aria-hidden>{icon}</span>}
+        {icon && <span className="stat-icon">{icon}</span>}
       </div>
       <strong className="stat-value">{value}</strong>
       {hint && <span className="stat-hint">{hint}</span>}
@@ -215,7 +217,9 @@ export function Modal({
       >
         <div className="modal-head">
           <h2>{title}</h2>
-          <button type="button" className="icon-btn" onClick={onClose} aria-label="বন্ধ করুন">✕</button>
+          <button type="button" className="icon-btn" onClick={onClose} aria-label="বন্ধ করুন">
+            <Icon icon={X} size={18} />
+          </button>
         </div>
         <div className="modal-body">{children}</div>
       </div>

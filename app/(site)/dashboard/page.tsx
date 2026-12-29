@@ -15,6 +15,8 @@ import { bn, dateLabel, monthLabel, num, timeLabel, timestampDateLabel, tk, toda
 import { MIN_PASSWORD_LENGTH } from '@/lib/constants'
 import { passwordIssue } from '@/lib/password'
 import { fetchAllRows } from '@/lib/pagination'
+import { CircleAlert, CircleCheck, PiggyBank, Star } from 'lucide-react'
+import { Icon } from '@/components/icon'
 import type { Announcement, Deposit, Installment, Investment, Message, Opinion } from '@/lib/types'
 
 type DashboardData = {
@@ -283,15 +285,15 @@ export default function DashboardPage() {
       {note && <Notice tone={note.tone === 'success' ? 'success' : note.tone === 'error' ? 'error' : 'info'}>{note.text}</Notice>}
 
       <div className="grid-4">
-        <Stat label="মোট জমা" value={tk(dues.total)} hint={`${num(data.deposits.filter((d) => !d.reversed_at).length)}টি জমা`} tone="green" icon="◈" />
-        <Stat label="মাসিক বকেয়া" value={tk(dues.due)} hint={dues.unpaidKeys.length ? `${num(dues.unpaidKeys.length)} মাস বাকি` : 'কোনো বকেয়া নেই'} tone={dues.due ? 'red' : 'green'} icon="!" />
-        <Stat label="পরিশোধিত মাস" value={`${num(dues.paidCount)} / ${num(dueKeysTotal)}`} hint={`${monthLabel(member.dues_start_on || '2026-01-01')} থেকে`} tone="blue" icon="✓" />
+        <Stat label="মোট জমা" value={tk(dues.total)} hint={`${num(data.deposits.filter((d) => !d.reversed_at).length)}টি জমা`} tone="green" icon={<Icon icon={PiggyBank} />} />
+        <Stat label="মাসিক বকেয়া" value={tk(dues.due)} hint={dues.unpaidKeys.length ? `${num(dues.unpaidKeys.length)} মাস বাকি` : 'কোনো বকেয়া নেই'} tone={dues.due ? 'red' : 'green'} icon={<Icon icon={dues.due ? CircleAlert : CircleCheck} />} />
+        <Stat label="পরিশোধিত মাস" value={`${num(dues.paidCount)} / ${num(dueKeysTotal)}`} hint={`${monthLabel(member.dues_start_on || '2026-01-01')} থেকে`} tone="blue" icon={<Icon icon={CircleCheck} />} />
         <Stat
           label={`বার্ষিক এককালীন (${bn(year)})`}
           value={dues.annualPaid ? 'পরিশোধিত' : tk(dues.annualAmount)}
           hint={dues.annualPaid ? 'এই বছরের জমা সম্পন্ন' : 'শেষ দিন ৩১ ডিসেম্বর'}
           tone={dues.annualPaid ? 'green' : 'amber'}
-          icon="★"
+          icon={<Icon icon={Star} />}
         />
       </div>
 
