@@ -397,14 +397,12 @@ create policy n_read on messages for select using (
   )
 );
 
+-- About and contact stay public, so organisation settings remain readable.
 drop policy if exists set_read on settings;
-create policy set_read on settings for select using (
-  is_admin() or is_active_member()
-);
+create policy set_read on settings for select using (true);
 
 -- ---------------------------------------------------------------- grants --
-revoke select on settings from anon;
-grant select on settings to authenticated;
+grant select on settings to anon, authenticated;
 revoke execute on function public_stats() from public, anon;
 grant execute on function public_stats() to authenticated;
 
