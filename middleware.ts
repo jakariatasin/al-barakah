@@ -2,10 +2,10 @@ import { NextResponse } from 'next/server'
 import type { NextRequest } from 'next/server'
 import { APPROVED_COOKIE, SESSION_COOKIE } from '@/lib/session-cookie'
 
-const PUBLIC_PATHS = ['/login', '/signup']
+const PUBLIC_PATHS = ['/', '/about', '/contact', '/login', '/signup']
 
 function isPublicPath(pathname: string): boolean {
-  return PUBLIC_PATHS.some((path) => pathname === path || pathname.startsWith(`${path}/`))
+  return PUBLIC_PATHS.some((path) => pathname === path || (path !== '/' && pathname.startsWith(`${path}/`)))
 }
 
 export function middleware(request: NextRequest) {
@@ -20,23 +20,13 @@ export function middleware(request: NextRequest) {
     return NextResponse.redirect(url)
   }
 
-  if (pathname.startsWith('/api/auth/')) {
+  if (pathname.startsWith('/api/auth/') || pathname.startsWith('/api/feedback')) {
     return NextResponse.next()
   }
 
   if (pathname.startsWith('/api/')) {
     if (!signedIn || !approved) {
       return NextResponse.json({ error: 'লগইন প্রয়োজন।' }, { status: 401 })
-    }
-    return NextResponse.next()
-  }
-
-  if (isPublicPath(pathname)) {
-    if (signedIn && approved && pathname === '/login') {
-      const url = request.nextUrl.clone()
-      url.pathname = '/dashboard'
-      url.search = ''
-      return NextResponse.redirect(url)
     }
     return NextResponse.next()
   }
@@ -50,6 +40,22 @@ export function middleware(request: NextRequest) {
     if (approved) {
       const url = request.nextUrl.clone()
       url.pathname = '/dashboard'
+      return NextResponse.redirect(url)
+    }
+    return NextResponse.next()
+  }
+
+  if (isPublicPath(pathname)) {
+    if (signedIn && approved && pathname === '/login') {
+      const url = request.nextUrl.clone()
+      url.pathname = '/dashboard'
+      url.search = ''
+      return NextResponse.redirect(url)
+    }
+    if (signedIn && !approved && pathname === '/') {
+      const url = request.nextUrl.clone()
+      url.pathname = '/pending'
+      url.search = ''
       return NextResponse.redirect(url)
     }
     return NextResponse.next()
