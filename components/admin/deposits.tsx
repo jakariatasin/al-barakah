@@ -2,9 +2,8 @@
 
 import { useMemo, useState } from 'react'
 import { Badge, Card, Empty, Field, Notice, Stat, Table } from '@/components/ui'
-import type { AdminData } from '@/lib/admin-data'
-import { memberName } from '@/lib/admin-data'
-import { summarize } from '@/lib/finance'
+import { memberName, summaryOf, totalDue, type AdminData } from '@/lib/admin-data'
+import { previewMonthlyPeriods } from '@/lib/finance'
 import { METHODS } from '@/lib/labels'
 import { bn, dateLabel, dateShort, monthLabel, num, tk, todayISO } from '@/lib/format'
 import { supabase } from '@/lib/supabase'
@@ -17,25 +16,17 @@ export function DepositsTab({ data, reload }: { data: AdminData; reload: () => P
 
   const activeMembers = useMemo(() => data.members.filter((m) => m.active), [data.members])
 
-  const duesByMember = useMemo(() => {
-    const map = new Map<string, ReturnType<typeof summarize>>()
-    for (const m of data.members) {
-      map.set(m.id, summarize(m, data.deposits.filter((d) => d.member_id === m.id)))
-    }
+  const names = useMemo(() => {
+    const map = new Map<string, string>()
+    for (const m of data.members) map.set(m.id, m.name)
     return map
-  }, [data.members, data.deposits])
-
-  const activeDeposits = data.deposits.filter((d) => !d.reversed_at)
-  const month = todayISO().slice(0, 7)
-  const collectedThisMonth = activeDeposits
-    .filter((d) => (d.received_on ?? '').slice(0, 7) === month)
-    .reduce((s, d) => s + Number(d.amount), 0)
+  }, [data.members])
 
   const filtered = data.deposits.filter((d) => {
     if (!query.trim()) return true
     const q = query.trim().toLowerCase()
     return (
-      memberName(data, d.member_id).toLowerCase().includes(q) ||
+      (names.get(d.member_id) ?? '').toLowerCase().includes(q) ||
       (d.method ?? '').toLowerCase().includes(q) ||
       d.period.includes(q)
     )
@@ -51,27 +42,46 @@ export function DepositsTab({ data, reload }: { data: AdminData; reload: () => P
     const member = data.members.find((m) => m.id === memberId)
     if (!member) return
 
+    const preview = kind === 'annual'
+      ? [`বার্ষিক ${String(formData.get('date') || todayISO()).slice(0, 4)}`]
+      : previewMonthlyPeriods(member, data.deposits.filter((d) => d.member_id === member.id), months)
+          .map((period) => monthLabel(period))
     const detail = kind === 'annual'
       ? `বার্ষিক এককালীন ${tk(member.rate * 5)}`
-      : `${bn(months)} মাসের সঞ্চয় (${tk(months * member.rate)})`
-    if (!window.confirm(`${member.name}: ${detail} জমা নিশ্চিত করবেন?\n\nজমা মোছা যায় না — ভুল হলে বাতিল করতে হবে।`)) return
+      : `${bn(months)} মাসের সঞ্চয় (${tk(months * member.rate)})\nযে মাসগুলো জমা হবে: ${preview.join(', ') || '—'}`
+    if (!window.confirm(`${member.name}: ${detail}\n\nজমা নিশ্চিত করবেন? জমা মোছা যায় না — ভুল হলে বাতিল করতে হবে।`)) return
 
+    const idempotencyKey = crypto.randomUUID()
     setBusy(true)
     setNote(null)
-    const { error } = await supabase().rpc('record_deposit', {
+    const { data: result, error } = await supabase().rpc('record_deposit', {
       p_member: memberId,
       p_kind: kind,
       p_months: months,
       p_date: String(formData.get('date')),
       p_method: String(formData.get('method') || ''),
+      p_idempotency_key: idempotencyKey,
     })
     setBusy(false)
     if (error) {
-      setNote({ tone: 'error', text: error.message })
+      const uncertain = /fetch|network|timeout|failed/i.test(error.message)
+      setNote({
+        tone: 'error',
+        text: uncertain
+          ? 'সংযোগ বিচ্ছিন্ন হয়েছে। জমা হয়ে থাকতে পারে — তালিকা হালনাগাদ করে দেখুন, তারপর প্রয়োজনে আবার চেষ্টা করুন।'
+          : error.message,
+      })
+      await reload()
       return
     }
     form.reset()
-    setNote({ tone: 'success', text: `${member.name} — ${detail} জমা হয়েছে এবং সদস্যকে বার্তা পাঠানো হয়েছে।` })
+    const replayed = Boolean((result as { replayed?: boolean } | null)?.replayed)
+    setNote({
+      tone: 'success',
+      text: replayed
+        ? `${member.name} — এই জমা আগেই সংরক্ষিত হয়েছিল। দ্বিতীয়বার নেওয়া হয়নি।`
+        : `${member.name} — ${kind === 'annual' ? `বার্ষিক এককালীন ${tk(member.rate * 5)}` : `${bn(months)} মাসের সঞ্চয়`} জমা হয়েছে এবং সদস্যকে বার্তা পাঠানো হয়েছে।`,
+    })
     await reload()
   }
 
@@ -96,10 +106,10 @@ export function DepositsTab({ data, reload }: { data: AdminData; reload: () => P
   return (
     <div className="stack">
       <div className="grid-4">
-        <Stat label="সক্রিয় জমা" value={tk(activeDeposits.reduce((s, d) => s + Number(d.amount), 0))} hint={`${num(activeDeposits.length)}টি এন্ট্রি`} tone="green" />
-        <Stat label="এই মাসে সংগ্রহ" value={tk(collectedThisMonth)} hint={monthLabel(todayISO())} tone="blue" />
-        <Stat label="বাতিল জমা" value={`${num(data.deposits.length - activeDeposits.length)}টি`} hint="ইতিহাসে সংরক্ষিত" tone="amber" />
-        <Stat label="মোট বকেয়া" value={tk(Array.from(duesByMember.values()).reduce((s, d) => s + d.due, 0))} tone="red" />
+        <Stat label="সক্রিয় জমা" value={tk(data.overview.savings)} hint={`${num(data.overview.active_deposit_count)}টি এন্ট্রি`} tone="green" />
+        <Stat label="এই মাসে সংগ্রহ" value={tk(data.overview.collected_this_month)} hint={monthLabel(todayISO())} tone="blue" />
+        <Stat label="বাতিল জমা" value={`${num(data.overview.reversed_count)}টি`} hint="ইতিহাসে সংরক্ষিত" tone="amber" />
+        <Stat label="মোট বকেয়া" value={tk(totalDue(data))} hint="সব সদস্য" tone="red" />
       </div>
 
       <div className="panel-grid">
@@ -109,7 +119,7 @@ export function DepositsTab({ data, reload }: { data: AdminData; reload: () => P
               <select name="member" required defaultValue="">
                 <option value="" disabled>সদস্য নির্বাচন করুন</option>
                 {activeMembers.map((m) => {
-                  const due = duesByMember.get(m.id)?.due ?? 0
+                  const due = summaryOf(data, m.id)?.due ?? 0
                   return (
                     <option key={m.id} value={m.id}>
                       {bn(m.member_no)}. {m.name} — {tk(m.rate)}, বকেয়া {tk(due)}
@@ -218,7 +228,7 @@ export function DepositsTab({ data, reload }: { data: AdminData; reload: () => P
           {filtered.length > limit
             ? `${num(filtered.length)}টি এন্ট্রির মধ্যে ${num(limit)}টি দেখানো হচ্ছে।`
             : `মোট ${num(filtered.length)}টি এন্ট্রি।`}{' '}
-          সর্বোচ্চ ৫০০০টি সাম্প্রতিক জমা লোড হয় — পুরোনো রিপোর্টের জন্য রিপোর্ট ট্যাব দেখুন।
+          হিসাবের যোগফল সম্পূর্ণ ডেটা থেকে নেওয়া; তালিকা স্থিতিশীল ক্রমে সব জমা দেখায়।
         </p>
       </Card>
 

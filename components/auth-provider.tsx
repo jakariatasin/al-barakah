@@ -13,6 +13,7 @@ type AuthValue = {
   session: Session | null
   member: Member | null
   memberLoading: boolean
+  memberError: string | null
   signIn: (phone: string, password: string) => Promise<SignInResult>
   signOut: () => Promise<void>
   reloadMember: () => Promise<void>
@@ -25,18 +26,34 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [session, setSession] = useState<Session | null>(null)
   const [member, setMember] = useState<Member | null>(null)
   const [memberLoading, setMemberLoading] = useState(false)
+  const [memberError, setMemberError] = useState<string | null>(null)
   const alive = useRef(true)
+  const loadedUserId = useRef<string | null>(null)
+  const requestSeq = useRef(0)
 
-  const loadMember = useCallback(async (userId: string | null | undefined) => {
+  const loadMember = useCallback(async (userId: string | null | undefined, force = false) => {
     if (!supabaseReady || !userId) {
+      loadedUserId.current = null
+      setMember(null)
+      setMemberError(null)
+      setMemberLoading(false)
+      return
+    }
+    if (!force && loadedUserId.current === userId) return
+
+    const seq = ++requestSeq.current
+    setMemberLoading(true)
+    const { data, error } = await supabase().from('members').select('*').eq('auth_id', userId).maybeSingle()
+    if (!alive.current || seq !== requestSeq.current) return
+    if (error) {
+      setMemberError(error.message)
       setMember(null)
       setMemberLoading(false)
       return
     }
-    setMemberLoading(true)
-    const { data } = await supabase().from('members').select('*').eq('auth_id', userId).maybeSingle()
-    if (!alive.current) return
+    loadedUserId.current = userId
     setMember((data as Member | null) ?? null)
+    setMemberError(data ? null : 'missing')
     setMemberLoading(false)
   }, [])
 
@@ -46,22 +63,22 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setReady(true)
       return
     }
-    supabase()
-      .auth.getSession()
-      .then(({ data }) => {
-        if (!alive.current) return
-        setSession(data.session)
-        setReady(true)
-        void loadMember(data.session?.user.id)
-      })
 
-    const { data: sub } = supabase().auth.onAuthStateChange((_event, next) => {
+    const { data: sub } = supabase().auth.onAuthStateChange((event, next) => {
       if (!alive.current) return
       setSession(next)
       setReady(true)
-      // auth কলব্যাকের ভেতরে সরাসরি অন্য কুয়েরি চালানো নিরাপদ নয়
+      const nextId = next?.user.id ?? null
+      if (event === 'SIGNED_OUT' || !nextId) {
+        loadedUserId.current = null
+        setMember(null)
+        setMemberError(null)
+        setMemberLoading(false)
+        return
+      }
+      if (event === 'TOKEN_REFRESHED' && loadedUserId.current === nextId) return
       setTimeout(() => {
-        if (alive.current) void loadMember(next?.user.id)
+        if (alive.current) void loadMember(nextId)
       }, 0)
     })
 
@@ -89,7 +106,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       if (error) {
         const message = /invalid login credentials/i.test(error.message)
           ? 'মোবাইল নম্বর বা পাসওয়ার্ড মেলেনি।'
-          : error.message
+          : /banned|disabled/i.test(error.message)
+            ? 'এই অ্যাকাউন্ট নিষ্ক্রিয় করা হয়েছে। অ্যাডমিনের সঙ্গে যোগাযোগ করুন।'
+            : error.message
         return { error: message }
       }
 
@@ -98,11 +117,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       if (uid) {
         const { data: row } = await supabase()
           .from('members')
-          .select('is_admin')
+          .select('is_admin,active')
           .eq('auth_id', uid)
           .maybeSingle()
-        isAdmin = Boolean(row?.is_admin)
-        await loadMember(uid)
+        if (row && !row.active) {
+          await supabase().auth.signOut()
+          return { error: 'এই সদস্যপদ নিষ্ক্রিয় করা হয়েছে। অ্যাডমিনের সঙ্গে যোগাযোগ করুন।' }
+        }
+        isAdmin = Boolean(row?.is_admin && row.active)
+        await loadMember(uid, true)
       }
       return { error: null, isAdmin }
     },
@@ -110,18 +133,21 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   )
 
   const signOut = useCallback(async () => {
+    requestSeq.current += 1
+    loadedUserId.current = null
     if (supabaseReady) await supabase().auth.signOut()
     setMember(null)
     setSession(null)
+    setMemberError(null)
   }, [])
 
   const reloadMember = useCallback(async () => {
-    await loadMember(session?.user.id)
+    await loadMember(session?.user.id, true)
   }, [loadMember, session])
 
   const value = useMemo(
-    () => ({ ready, session, member, memberLoading, signIn, signOut, reloadMember }),
-    [ready, session, member, memberLoading, signIn, signOut, reloadMember],
+    () => ({ ready, session, member, memberLoading, memberError, signIn, signOut, reloadMember }),
+    [ready, session, member, memberLoading, memberError, signIn, signOut, reloadMember],
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

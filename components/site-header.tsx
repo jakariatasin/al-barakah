@@ -1,5 +1,6 @@
 'use client'
 
+import Image from 'next/image'
 import Link from 'next/link'
 import { useEffect, useState } from 'react'
 import { usePathname, useRouter } from 'next/navigation'
@@ -20,27 +21,28 @@ export function SiteHeader() {
   const router = useRouter()
   const { session, member, signOut } = useAuth()
   const [open, setOpen] = useState(false)
-  const [brandLoaded, setBrandLoaded] = useState(false)
 
   useEffect(() => {
     setOpen(false)
-    setBrandLoaded(true)
   }, [pathname])
 
   const isActive = (href: string) =>
     href === '/' ? pathname === '/' : pathname.startsWith(href)
 
-  const brandName = brandLoaded ? SITE_NAME : ''
-  const brandTagline = brandLoaded ? SITE_TAGLINE : ''
-
   return (
     <header className="topbar">
       <div className="container navwrap">
         <Link href="/" className="brand" aria-label={SITE_NAME}>
-          <img src="/albarakahwelfare.png" alt="আল-বারাকাহ ওয়েলফেয়ার অ্যাসোসিয়েশনের লোগো" width={50} height={50} />
-          <span className="brandname" suppressHydrationWarning>
-            {brandName}
-            <small>{brandTagline}</small>
+          <Image
+            src="/albarakahwelfare.png"
+            alt="আল-বারাকাহ ওয়েলফেয়ার অ্যাসোসিয়েশনের লোগো"
+            width={50}
+            height={50}
+            priority
+          />
+          <span className="brandname">
+            {SITE_NAME}
+            <small>{SITE_TAGLINE}</small>
           </span>
         </Link>
 
@@ -69,8 +71,8 @@ export function SiteHeader() {
           <div className="nav-actions">
             {session ? (
               <>
-                <Link href={member?.is_admin ? '/admin' : '/dashboard'} className="btn btn-outline btn-sm">
-                  {member?.is_admin ? 'অ্যাডমিন প্যানেল' : 'আমার প্যানেল'}
+                <Link href={member?.is_admin && member.active ? '/admin' : '/dashboard'} className="btn btn-outline btn-sm">
+                  {member?.is_admin && member.active ? 'অ্যাডমিন প্যানেল' : 'আমার প্যানেল'}
                 </Link>
                 <button
                   type="button"
@@ -86,7 +88,7 @@ export function SiteHeader() {
             ) : (
               <>
                 <Link href="/login" className="btn btn-outline btn-sm">সদস্য লগইন</Link>
-                <Link href="/login" className="btn btn-primary btn-sm">অ্যাডমিন</Link>
+                <Link href="/admin/login" className="btn btn-primary btn-sm">অ্যাডমিন</Link>
               </>
             )}
           </div>

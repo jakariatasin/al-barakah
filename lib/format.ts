@@ -61,16 +61,47 @@ function parts(iso: string | null | undefined): DateParts | null {
   return { y: Number(m[1]), m: Number(m[2]), d: Number(m[3]) }
 }
 
-/** ১৬ ডিসেম্বর ২০২৬ */
+function looksLikeTimestamp(iso: string): boolean {
+  return iso.includes('T') || iso.includes(' ')
+}
+
+/** timestamptz → ঢাকার ক্যালেন্ডার তারিখ */
+export function dhakaDateParts(iso: string | null | undefined): DateParts | null {
+  if (!iso) return null
+  if (!looksLikeTimestamp(iso)) return parts(iso)
+  const d = new Date(iso)
+  if (Number.isNaN(d.getTime())) return parts(iso)
+  const fmt = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Dhaka', year: 'numeric', month: '2-digit', day: '2-digit',
+  })
+  const [y, m, day] = fmt.format(d).split('-').map(Number)
+  return { y, m, d: day }
+}
+
+/** তারিখ-মাত্র মান (YYYY-MM-DD): ১৬ ডিসেম্বর ২০২৬ */
 export function dateLabel(iso: string | null | undefined): string {
   const p = parts(iso)
   if (!p) return '—'
   return `${bn(p.d)} ${BN_MONTHS[p.m - 1]} ${bn(p.y)}`
 }
 
-/** ১৬/১২/২০২৬ */
+/** তারিখ-মাত্র মান: ১৬/১২/২০২৬ */
 export function dateShort(iso: string | null | undefined): string {
   const p = parts(iso)
+  if (!p) return '—'
+  return `${bnPad(p.d, 2)}/${bnPad(p.m, 2)}/${bn(p.y)}`
+}
+
+/** timestamptz → ঢাকার তারিখ: ১৬ ডিসেম্বর ২০২৬ */
+export function timestampDateLabel(iso: string | null | undefined): string {
+  const p = dhakaDateParts(iso)
+  if (!p) return '—'
+  return `${bn(p.d)} ${BN_MONTHS[p.m - 1]} ${bn(p.y)}`
+}
+
+/** timestamptz → ঢাকার তারিখ: ১৬/১২/২০২৬ */
+export function timestampDateShort(iso: string | null | undefined): string {
+  const p = dhakaDateParts(iso)
   if (!p) return '—'
   return `${bnPad(p.d, 2)}/${bnPad(p.m, 2)}/${bn(p.y)}`
 }

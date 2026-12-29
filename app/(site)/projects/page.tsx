@@ -1,9 +1,9 @@
 import type { Metadata } from 'next'
-import { Badge, Card, Empty } from '@/components/ui'
+import { Badge, Card, Empty, Notice } from '@/components/ui'
 import { getProjects, PROJECT_STATUS } from '@/lib/content'
 import { dateLabel, tk } from '@/lib/format'
 
-export const dynamic = 'force-dynamic'
+export const revalidate = 60
 
 export const metadata: Metadata = { title: 'প্রকল্প' }
 
@@ -17,11 +17,13 @@ export default async function ProjectsPage() {
         <p className="page-sub">চলমান, পরিকল্পিত ও সম্পন্ন উদ্যোগের হালনাগাদ তালিকা</p>
       </div>
 
-      {projects.length === 0 ? (
+      {projects.error ? (
+        <Notice tone="warn" title="প্রকল্প আনা যায়নি">একটু পরে আবার চেষ্টা করুন।</Notice>
+      ) : projects.data.length === 0 ? (
         <Empty>এখনো কোনো প্রকল্প প্রকাশ করা হয়নি।</Empty>
       ) : (
         <div className="grid-2">
-          {projects.map((p) => {
+          {projects.data.map((p) => {
             const status = PROJECT_STATUS[p.status]
             return (
               <Card key={p.id}>

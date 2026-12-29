@@ -40,12 +40,12 @@ export default function AdminPage() {
   useEffect(() => {
     if (!ready) return
     if (!session) {
-      router.replace('/login')
+      router.replace('/admin/login')
       return
     }
     if (memberLoading) return
     if (!member) return
-    if (!member.is_admin) {
+    if (!member.is_admin || !member.active) {
       router.replace('/dashboard')
       return
     }
@@ -79,7 +79,7 @@ export default function AdminPage() {
     )
   }
 
-  if (!member.is_admin) {
+  if (!member.is_admin || !member.active) {
     return (
       <Notice tone="warn" title="অনুমতি নেই">
         এই পাতা শুধু অ্যাডমিনের জন্য। <Link href="/dashboard">সদস্য প্যানেলে যান</Link>।

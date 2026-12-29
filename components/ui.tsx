@@ -55,8 +55,7 @@ export function SectionHead({
   )
 }
 
-const TONES = ['navy', 'green', 'amber', 'red', 'blue'] as const
-export type Tone = (typeof TONES)[number]
+export type Tone = 'navy' | 'green' | 'amber' | 'red' | 'blue'
 
 export function Stat({
   label,
@@ -229,26 +228,6 @@ export function Loading({ label = 'লোড হচ্ছে…' }: { label?: st
     <div className="loading" role="status">
       <span className="spinner" aria-hidden />
       <span>{label}</span>
-    </div>
-  )
-}
-
-export function PageHead({
-  title,
-  subtitle,
-  action,
-}: {
-  title: ReactNode
-  subtitle?: ReactNode
-  action?: ReactNode
-}) {
-  return (
-    <div className="page-head">
-      <div>
-        <h1 className="page-title">{title}</h1>
-        {subtitle && <p className="page-sub">{subtitle}</p>}
-      </div>
-      {action}
     </div>
   )
 }

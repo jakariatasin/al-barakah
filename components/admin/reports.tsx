@@ -3,59 +3,29 @@
 import { useMemo } from 'react'
 import { Badge, Card, Empty, Notice, Stat, Table } from '@/components/ui'
 import type { AdminData } from '@/lib/admin-data'
-import { summarize } from '@/lib/finance'
+import { summaryOf, totalDue } from '@/lib/admin-data'
 import { downloadCsv } from '@/lib/csv'
 import { bn, monthLabel, num, tk, todayISO } from '@/lib/format'
 
-function lastMonths(count: number): string[] {
-  const { y, m } = (() => {
-    const s = new Intl.DateTimeFormat('en-CA', {
-      timeZone: 'Asia/Dhaka', year: 'numeric', month: '2-digit', day: '2-digit',
-    }).format(new Date())
-    const [yy, mm] = s.split('-').map(Number)
-    return { y: yy, m: mm }
-  })()
-  const out: string[] = []
-  let index = y * 12 + (m - 1)
-  for (let i = 0; i < count; i++) {
-    out.unshift(`${Math.floor(index / 12)}-${String((index % 12) + 1).padStart(2, '0')}`)
-    index -= 1
-  }
-  return out
-}
-
 export function ReportsTab({ data }: { data: AdminData }) {
-  const months = useMemo(() => lastMonths(12), [])
-
   const rows = useMemo(() => {
     return data.members.map((member) => {
-      const dues = summarize(member, data.deposits.filter((d) => d.member_id === member.id))
+      const dues = summaryOf(data, member.id)
       return { member, dues }
     })
-  }, [data.members, data.deposits])
+  }, [data])
 
-  const monthly = useMemo(
-    () =>
-      months.map((key) => {
-        const list = data.deposits.filter(
-          (d) => !d.reversed_at && (d.received_on ?? '').slice(0, 7) === key,
-        )
-        const total = list.reduce((s, d) => s + Number(d.amount), 0)
-        const count = new Set(list.map((d) => d.member_id)).size
-        return { key, total, count }
-      }),
-    [months, data.deposits],
-  )
+  const monthly = data.monthly.map((row) => ({
+    key: row.month.slice(0, 7),
+    total: row.total,
+    count: row.member_count,
+  }))
 
-  const totals = rows.reduce(
-    (acc, r) => {
-      acc.due += r.dues.due
-      acc.paid += r.dues.paidCount
-      acc.total += r.dues.total
-      return acc
-    },
-    { due: 0, paid: 0, total: 0 },
-  )
+  const totals = {
+    due: totalDue(data),
+    paid: rows.reduce((s, r) => s + (r.dues?.paid_count ?? 0), 0),
+    total: data.overview.savings,
+  }
 
   const collectionTotal = monthly.reduce((s, m) => s + m.total, 0)
 
@@ -67,11 +37,11 @@ export function ReportsTab({ data }: { data: AdminData }) {
         member.name,
         member.phone ?? '',
         member.rate,
-        dues.paidCount,
-        dues.unpaidKeys.length,
-        dues.due,
-        dues.total,
-        dues.annualPaid ? 'পরিশোধিত' : dues.annualAmount,
+        dues?.paid_count ?? 0,
+        dues?.unpaid_count ?? 0,
+        dues?.due ?? 0,
+        dues?.savings ?? 0,
+        dues?.annual_paid ? 'পরিশোধিত' : (dues?.annual_amount ?? 0),
       ]),
     ])
   }
@@ -87,7 +57,7 @@ export function ReportsTab({ data }: { data: AdminData }) {
     <div className="stack">
       <div className="grid-4">
         <Stat label="মোট সঞ্চয়" value={tk(totals.total)} hint="সক্রিয় জমা" tone="green" />
-        <Stat label="মোট বকেয়া" value={tk(totals.due)} hint="সব সদস্য" tone="red" />
+        <Stat label="মোট বকেয়া" value={tk(totals.due)} hint="সব সদস্য, সম্পূর্ণ হিসাব" tone="red" />
         <Stat label="১২ মাসে আদায়" value={tk(collectionTotal)} hint="জমার তারিখ অনুযায়ী" tone="blue" />
         <Stat label="শেষ ১২ মাসের গড়" value={tk(collectionTotal / 12)} tone="navy" />
       </div>
@@ -125,27 +95,28 @@ export function ReportsTab({ data }: { data: AdminData }) {
                 <td className="num">{bn(member.member_no)}</td>
                 <td>{member.name}</td>
                 <td className="num">{tk(member.rate)}</td>
-                <td className="num">{num(dues.paidCount)} মাস</td>
-                <td className="num">{num(dues.unpaidKeys.length)} মাস</td>
-                <td className="num" style={{ color: dues.due ? 'var(--red)' : undefined }}>{tk(dues.due)}</td>
-                <td className="num">{tk(dues.total)}</td>
+                <td className="num">{num(dues?.paid_count ?? 0)} মাস</td>
+                <td className="num">{num(dues?.unpaid_count ?? 0)} মাস</td>
+                <td className="num" style={{ color: dues?.due ? 'var(--red)' : undefined }}>{tk(dues?.due ?? 0)}</td>
+                <td className="num">{tk(dues?.savings ?? 0)}</td>
                 <td>
-                  {dues.annualPaid
+                  {dues?.annual_paid
                     ? <Badge tone="green">পরিশোধিত</Badge>
-                    : <Badge tone="amber">বাকি {tk(dues.annualAmount)}</Badge>}
+                    : <Badge tone="amber">বাকি {tk(dues?.annual_amount ?? 0)}</Badge>}
                 </td>
               </tr>
             ))}
           </Table>
         )}
         <p className="table-note">
-          বকেয়া হিসাব: ২০২৬ জানুয়ারি থেকে চলতি মাস পর্যন্ত যেসব মাসের জমা নেই × মাসিক হার।
+          বকেয়া হিসাব: সদস্যের বকেয়া-শুরুর মাস থেকে চলতি মাস পর্যন্ত যেসব মাসের জমা নেই × মাসিক হার। পুরোনো সদস্যদের ডিফল্ট শুরু ২০২৬ জানুয়ারি।
         </p>
       </Card>
 
       <Notice tone="info" title="হিসাবের ভিত্তি">
-        মাসিক জমা ২০২৬ জানুয়ারি থেকে গণনা করা হয়। প্রতি মাসের ১৫ তারিখ পার হলে সেই মাসের জমা
-        বকেয়া হিসেবে ধরা হয়। বাতিল করা জমা কোনো হিসাবে যোগ হয় না, তবে অডিট লগে থাকে।
+        পুরোনো সদস্যদের মাসিক জমা ২০২৬ জানুয়ারি থেকে গণনা করা হয়। নতুন সদস্যের শুরুর মাস সদস্য
+        রেকর্ডে আলাদা করে রাখা যায়। প্রতি মাসের ১৫ তারিখ পার হলে সেই মাসের জমা বকেয়া হিসেবে ধরা হয়।
+        বাতিল করা জমা কোনো হিসাবে যোগ হয় না, তবে অডিট লগে থাকে।
       </Notice>
     </div>
   )

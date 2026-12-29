@@ -6,6 +6,7 @@ import type { AdminData } from '@/lib/admin-data'
 import { ACTION_LABELS, ENTITY_LABELS } from '@/lib/labels'
 import { timeLabel } from '@/lib/format'
 import { supabase } from '@/lib/supabase'
+import { isHttpUrl } from '@/lib/urls'
 
 export function AuditTab({ data }: { data: AdminData }) {
   return (
@@ -40,8 +41,9 @@ export function AuditTab({ data }: { data: AdminData }) {
           </Table>
         )}
         <p className="table-note">
-          ডেটাবেজ ট্রিগার দিয়ে প্রতিটি পরিবর্তন স্বয়ংক্রিয়ভাবে লগ হয়। সার্ভার API দিয়ে সদস্য
-          যোগ বা পাসওয়ার্ড রিসেট করলেও লগ হয়।
+          ডেটাবেজ ট্রিগার সদস্য, জমা, বিনিয়োগ, কিস্তি, আয়-ব্যয়, সেটিংস ও বার্তার পরিবর্তন লগ করে।
+          সম্পাদনায় আগের ও নতুন মান দুটোই থাকে। সার্ভার API-এর সদস্য পরিবর্তনও লগ হয়; লগ লিখতে
+          ব্যর্থ হলে অ্যাডমিনকে জানানো হয়। আয়-ব্যয় ও কিস্তি মুছে ফেলা হয় না — বাতিল করা হয়।
         </p>
       </Card>
     </div>
@@ -65,6 +67,11 @@ export function SettingsTab({ data, reload }: { data: AdminData; reload: () => P
   async function save(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const formData = new FormData(event.currentTarget)
+    const facebook = String(formData.get('facebook') || '').trim()
+    if (facebook && !isHttpUrl(facebook)) {
+      setNote({ tone: 'error', text: 'ফেসবুক লিংক http:// বা https:// দিয়ে শুরু হতে হবে।' })
+      return
+    }
     const rows = SETTING_FIELDS.map((f) => ({
       key: f.key,
       value: String(formData.get(f.key) || '').trim(),

@@ -1,9 +1,9 @@
 import type { Metadata } from 'next'
-import { Empty } from '@/components/ui'
+import { Empty, Notice } from '@/components/ui'
 import { getNotices } from '@/lib/content'
-import { dateLabel } from '@/lib/format'
+import { timestampDateLabel } from '@/lib/format'
 
-export const dynamic = 'force-dynamic'
+export const revalidate = 60
 
 export const metadata: Metadata = { title: 'ঘোষণা' }
 
@@ -17,14 +17,16 @@ export default async function NoticesPage() {
         <p className="page-sub">সমিতির গুরুত্বপূর্ণ তথ্য, সময়সূচি ও সিদ্ধান্ত</p>
       </div>
 
-      {notices.length === 0 ? (
+      {notices.error ? (
+        <Notice tone="warn" title="ঘোষণা আনা যায়নি">একটু পরে আবার চেষ্টা করুন।</Notice>
+      ) : notices.data.length === 0 ? (
         <Empty>এখনো কোনো ঘোষণা প্রকাশ করা হয়নি।</Empty>
       ) : (
         <div className="notice-list">
-          {notices.map((n) => (
+          {notices.data.map((n) => (
             <article key={n.id} className={n.pinned ? 'notice-card pinned' : 'notice-card'}>
               <div className="meta">
-                {dateLabel(n.created_at)}
+                {timestampDateLabel(n.created_at)}
                 {n.pinned ? ' · 📌 গুরুত্বপূর্ণ' : ''}
               </div>
               <h2 style={{ fontSize: 18 }}>{n.title}</h2>

@@ -1,10 +1,11 @@
+import Image from 'next/image'
 import Link from 'next/link'
-import { Badge, Card, SectionHead, Stat, Empty } from '@/components/ui'
+import { Badge, Card, SectionHead, Stat, Empty, Notice } from '@/components/ui'
 import { getNotices, getProjects, getStats, PROJECT_STATUS } from '@/lib/content'
-import { dateLabel, num, tk } from '@/lib/format'
+import { dateLabel, num, timestampDateLabel, tk } from '@/lib/format'
 import { SITE_MOTTO, SITE_NAME } from '@/lib/constants'
 
-export const dynamic = 'force-dynamic'
+export const revalidate = 60
 
 const FEATURES = [
   {
@@ -33,6 +34,9 @@ export default async function HomePage() {
     getProjects(3),
     getNotices(3),
   ])
+  const statsUnavailable = Boolean(stats.error)
+  const projectsUnavailable = Boolean(projects.error)
+  const noticesUnavailable = Boolean(notices.error)
 
   return (
     <div className="page">
@@ -55,7 +59,13 @@ export default async function HomePage() {
           </div>
         </div>
         <div className="hero-logo">
-          <img src="/albarakahwelfare.png" alt="আল-বারাকাহ ওয়েলফেয়ার অ্যাসোসিয়েশনের লোগো" />
+          <Image
+            src="/albarakahwelfare.png"
+            alt="আল-বারাকাহ ওয়েলফেয়ার অ্যাসোসিয়েশনের লোগো"
+            width={280}
+            height={280}
+            priority
+          />
         </div>
       </section>
 
@@ -64,12 +74,18 @@ export default async function HomePage() {
           title="সমিতির সংক্ষিপ্ত চিত্র"
           subtitle="সদস্য প্যানেল থেকে সরাসরি হিসাব থেকে সংগৃহীত সর্বশেষ তথ্য"
         />
-        <div className="grid-4">
-          <Stat label="মোট সদস্য" value={`${num(stats.members)} জন`} hint="সক্রিয় সদস্য" tone="navy" icon="👥" />
-          <Stat label="মোট সঞ্চয়" value={tk(stats.savings)} hint="সব ধরনের জমা" tone="green" icon="◈" />
-          <Stat label="প্রকাশিত প্রকল্প" value={`${num(stats.projects)}টি`} hint="চলমান ও পরিকল্পিত" tone="blue" icon="↗" />
-          <Stat label="তহবিলের স্থিতি" value={tk(stats.fund)} hint="আয় বাদে ব্যয়" tone="amber" icon="♡" />
-        </div>
+        {statsUnavailable ? (
+          <Notice tone="warn" title="হিসাব এখন দেখানো যাচ্ছে না">
+            সমিতির সর্বশেষ পরিসংখ্যান আনা যায়নি। একটু পরে আবার দেখুন।
+          </Notice>
+        ) : (
+          <div className="grid-4">
+            <Stat label="মোট সদস্য" value={`${num(stats.data.members)} জন`} hint="সক্রিয় সদস্য" tone="navy" icon="👥" />
+            <Stat label="মোট সঞ্চয়" value={tk(stats.data.savings)} hint="সব ধরনের জমা" tone="green" icon="◈" />
+            <Stat label="প্রকাশিত প্রকল্প" value={`${num(stats.data.projects)}টি`} hint="চলমান ও পরিকল্পিত" tone="blue" icon="↗" />
+            <Stat label="তহবিলের স্থিতি" value={tk(stats.data.fund)} hint="আয় বাদে ব্যয়" tone="amber" icon="♡" />
+          </div>
+        )}
       </section>
 
       <section className="section">
@@ -91,11 +107,13 @@ export default async function HomePage() {
           subtitle="সমিতির চলমান ও পরিকল্পিত উদ্যোগ"
           action={<Link href="/projects" className="btn btn-outline btn-sm">সব প্রকল্প</Link>}
         />
-        {projects.length === 0 ? (
+        {projectsUnavailable ? (
+          <Notice tone="warn">প্রকল্পের তালিকা এখন আনা যায়নি।</Notice>
+        ) : projects.data.length === 0 ? (
           <Empty>এখনো কোনো প্রকল্প প্রকাশ করা হয়নি।</Empty>
         ) : (
           <div className="grid-3">
-            {projects.map((p) => {
+            {projects.data.map((p) => {
               const status = PROJECT_STATUS[p.status]
               return (
                 <Card key={p.id}>
@@ -123,14 +141,16 @@ export default async function HomePage() {
           subtitle="সমিতির নোটিশ ও তথ্য"
           action={<Link href="/notices" className="btn btn-outline btn-sm">সব ঘোষণা</Link>}
         />
-        {notices.length === 0 ? (
+        {noticesUnavailable ? (
+          <Notice tone="warn">ঘোষণা এখন আনা যায়নি।</Notice>
+        ) : notices.data.length === 0 ? (
           <Empty>এখনো কোনো ঘোষণা প্রকাশ করা হয়নি।</Empty>
         ) : (
           <div className="notice-list">
-            {notices.map((n) => (
+            {notices.data.map((n) => (
               <article key={n.id} className={n.pinned ? 'notice-card pinned' : 'notice-card'}>
                 <div className="meta">
-                  {dateLabel(n.created_at)}
+                  {timestampDateLabel(n.created_at)}
                   {n.pinned ? ' · 📌 গুরুত্বপূর্ণ' : ''}
                 </div>
                 <h3>{n.title}</h3>
@@ -142,7 +162,7 @@ export default async function HomePage() {
       </section>
 
       <Link href="/about" className="banner-strip" aria-label="সমিতি সম্পর্কে জানুন">
-        <img src="/header.jpg" alt="আল-বারাকাহ ওয়েলফেয়ার অ্যাসোসিয়েশন" />
+        <Image src="/header.jpg" alt="আল-বারাকাহ ওয়েলফেয়ার অ্যাসোসিয়েশন" width={1200} height={360} />
       </Link>
 
       <section className="card card-soft">

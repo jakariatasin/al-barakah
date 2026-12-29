@@ -11,7 +11,10 @@ import {
 import { supabase, supabaseReady } from '@/lib/supabase'
 import { periodFromKey, summarize } from '@/lib/finance'
 import { INVESTMENT_STATUS, OPINION_STATUS } from '@/lib/labels'
-import { bn, dateLabel, monthLabel, num, timeLabel, tk, todayISO } from '@/lib/format'
+import { bn, dateLabel, monthLabel, num, timeLabel, timestampDateLabel, tk, todayISO } from '@/lib/format'
+import { MIN_PASSWORD_LENGTH } from '@/lib/constants'
+import { passwordIssue } from '@/lib/password'
+import { fetchAllRows } from '@/lib/pagination'
 import type { Announcement, Deposit, Installment, Investment, Message, Opinion } from '@/lib/types'
 
 type DashboardData = {
@@ -37,18 +40,29 @@ export default function DashboardPage() {
   const [showApply, setShowApply] = useState(false)
   const [activeTab, setActiveTab] = useState<DashboardTab>('dashboard')
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (background = false) => {
     if (!member) return
-    setLoading(true)
-    const [dep, msg, ann, inv, ins, ops, tot] = await Promise.all([
-      supabase().from('deposits').select('*').eq('member_id', member.id).order('period', { ascending: false }),
-      supabase().from('messages').select('*').eq('member_id', member.id).order('created_at', { ascending: false }).limit(30),
-      supabase().from('announcements').select('*').eq('published', true).order('created_at', { ascending: false }).limit(5),
-      supabase().from('investments').select('*').eq('member_id', member.id).order('created_at', { ascending: false }),
-      supabase().from('installments').select('*').order('due_on', { ascending: true }),
-      supabase().from('opinions').select('*').eq('member_id', member.id).order('created_at', { ascending: false }).limit(20),
-      supabase().rpc('association_total'),
+    if (!background) setLoading(true)
+    const db = supabase()
+    const [dep, msg, ann, inv, ops, tot] = await Promise.all([
+      fetchAllRows<Deposit>(db, 'deposits', {
+        eq: { member_id: member.id },
+        orders: [{ column: 'period', ascending: false }, { column: 'id', ascending: false }],
+      }),
+      db.from('messages').select('*').eq('member_id', member.id).order('created_at', { ascending: false }).limit(30),
+      db.from('announcements').select('*').eq('published', true).order('created_at', { ascending: false }).limit(5),
+      fetchAllRows<Investment>(db, 'investments', {
+        eq: { member_id: member.id },
+        orders: [{ column: 'created_at', ascending: false }, { column: 'id', ascending: false }],
+      }),
+      db.from('opinions').select('*').eq('member_id', member.id).order('created_at', { ascending: false }).limit(20),
+      db.rpc('association_total'),
     ])
+    const investmentIds = inv.data.map((row) => row.id)
+    const ins = await fetchAllRows<Installment>(db, 'installments', {
+      inFilter: { column: 'investment_id', values: investmentIds },
+      orders: [{ column: 'due_on' }, { column: 'id' }],
+    })
     const firstError = dep.error || msg.error || ann.error || inv.error || ins.error || ops.error || tot.error
     if (firstError) {
       setError(firstError.message)
@@ -57,11 +71,11 @@ export default function DashboardPage() {
     }
     setError('')
     setData({
-      deposits: (dep.data ?? []) as Deposit[],
+      deposits: dep.data,
       messages: (msg.data ?? []) as Message[],
       notices: (ann.data ?? []) as Announcement[],
-      investments: (inv.data ?? []) as Investment[],
-      installments: (ins.data ?? []) as Installment[],
+      investments: inv.data,
+      installments: ins.data,
       opinions: (ops.data ?? []) as Opinion[],
       total: Number(tot.data ?? 0),
     })
@@ -93,12 +107,9 @@ export default function DashboardPage() {
       return
     }
     setBusy(true)
-    const { error: insertError } = await supabase().from('investments').insert({
-      member_id: member.id,
-      amount,
-      purpose: String(formData.get('purpose') || '').trim() || null,
-      status: 'pending',
-      requested_on: todayISO(),
+    const { error: insertError } = await supabase().rpc('request_investment', {
+      p_amount: amount,
+      p_purpose: String(formData.get('purpose') || '').trim() || null,
     })
     setBusy(false)
     if (insertError) {
@@ -115,24 +126,42 @@ export default function DashboardPage() {
     event.preventDefault()
     const form = event.currentTarget
     const formData = new FormData(form)
+    const current = String(formData.get('current') || '')
     const pw = String(formData.get('password') || '')
     const confirm = String(formData.get('confirm') || '')
-    if (pw.length < 6) {
-      setNote({ tone: 'error', text: 'পাসওয়ার্ড অন্তত ৬ অক্ষরের হতে হবে।' })
+    const issue = passwordIssue(pw)
+    if (issue) {
+      setNote({ tone: 'error', text: issue })
       return
     }
     if (pw !== confirm) {
       setNote({ tone: 'error', text: 'দুইবার লেখা পাসওয়ার্ড মেলেনি।' })
       return
     }
+    if (!session?.user.email) {
+      setNote({ tone: 'error', text: 'সেশন বৈধ নয়, আবার লগইন করুন।' })
+      return
+    }
     setBusy(true)
+    const { error: reauthError } = await supabase().auth.signInWithPassword({
+      email: session.user.email,
+      password: current,
+    })
+    if (reauthError) {
+      setBusy(false)
+      setNote({ tone: 'error', text: 'বর্তমান পাসওয়ার্ড মেলেনি।' })
+      return
+    }
     const { error: updateError } = await supabase().auth.updateUser({ password: pw })
-    setBusy(false)
     if (updateError) {
+      setBusy(false)
       setNote({ tone: 'error', text: 'পাসওয়ার্ড বদলানো যায়নি: ' + updateError.message })
       return
     }
+    await supabase().rpc('clear_must_change_password')
+    setBusy(false)
     form.reset()
+    await reloadMember()
     setNote({ tone: 'success', text: 'পাসওয়ার্ড সফলভাবে বদলানো হয়েছে।' })
   }
 
@@ -191,7 +220,35 @@ export default function DashboardPage() {
     )
   }
 
-  if (loading || !data || !dues) return <Loading label="আপনার হিসাব আনা হচ্ছে…" />
+  if ((loading && !data) || !data || !dues) return <Loading label="আপনার হিসাব আনা হচ্ছে…" />
+
+  if (member.must_change_password) {
+    return (
+      <div className="auth-wrap">
+        <div className="auth-card">
+          <h1 className="auth-title">পাসওয়ার্ড বদলান</h1>
+          <p className="auth-sub">
+            অ্যাডমিন আপনার পাসওয়ার্ড সেট করেছেন। নিরাপত্তার জন্য এখনই নিজের পাসওয়ার্ড দিন।
+          </p>
+          {note && <Notice tone={note.tone === 'success' ? 'success' : 'error'}>{note.text}</Notice>}
+          <form className="form" onSubmit={changePassword}>
+            <Field label="বর্তমান পাসওয়ার্ড" required>
+              <input name="current" type="password" autoComplete="current-password" required />
+            </Field>
+            <Field label="নতুন পাসওয়ার্ড" required hint={`অন্তত ${MIN_PASSWORD_LENGTH} অক্ষর, অক্ষর ও সংখ্যাসহ`}>
+              <input name="password" type="password" autoComplete="new-password" minLength={MIN_PASSWORD_LENGTH} required />
+            </Field>
+            <Field label="আবার লিখুন" required>
+              <input name="confirm" type="password" autoComplete="new-password" minLength={MIN_PASSWORD_LENGTH} required />
+            </Field>
+            <button type="submit" className="btn btn-primary btn-block" disabled={busy}>
+              {busy ? 'সংরক্ষণ হচ্ছে…' : 'পাসওয়ার্ড বদলান'}
+            </button>
+          </form>
+        </div>
+      </div>
+    )
+  }
 
   const dueKeysTotal = dues.paidCount + dues.unpaidKeys.length
   const year = todayISO().slice(0, 4)
@@ -228,7 +285,7 @@ export default function DashboardPage() {
       <div className="grid-4">
         <Stat label="মোট জমা" value={tk(dues.total)} hint={`${num(data.deposits.filter((d) => !d.reversed_at).length)}টি জমা`} tone="green" icon="◈" />
         <Stat label="মাসিক বকেয়া" value={tk(dues.due)} hint={dues.unpaidKeys.length ? `${num(dues.unpaidKeys.length)} মাস বাকি` : 'কোনো বকেয়া নেই'} tone={dues.due ? 'red' : 'green'} icon="!" />
-        <Stat label="পরিশোধিত মাস" value={`${num(dues.paidCount)} / ${num(dueKeysTotal)}`} hint={`${monthLabel(periodFromKey('2026-01'))} থেকে`} tone="blue" icon="✓" />
+        <Stat label="পরিশোধিত মাস" value={`${num(dues.paidCount)} / ${num(dueKeysTotal)}`} hint={`${monthLabel(member.dues_start_on || '2026-01-01')} থেকে`} tone="blue" icon="✓" />
         <Stat
           label={`বার্ষিক এককালীন (${bn(year)})`}
           value={dues.annualPaid ? 'পরিশোধিত' : tk(dues.annualAmount)}
@@ -272,11 +329,14 @@ export default function DashboardPage() {
         <Card title="পাসওয়ার্ড পরিবর্তন" subtitle="নিরাপত্তার জন্য নিয়মিত পাসওয়ার্ড বদলান">
           <form className="form" onSubmit={changePassword}>
             <div className="form-grid">
-              <Field label="নতুন পাসওয়ার্ড" required hint="অন্তত ৬ অক্ষর">
-                <input name="password" type="password" autoComplete="new-password" minLength={6} required />
+              <Field label="বর্তমান পাসওয়ার্ড" required>
+                <input name="current" type="password" autoComplete="current-password" required />
+              </Field>
+              <Field label="নতুন পাসওয়ার্ড" required hint={`অন্তত ${MIN_PASSWORD_LENGTH} অক্ষর, অক্ষর ও সংখ্যাসহ`}>
+                <input name="password" type="password" autoComplete="new-password" minLength={MIN_PASSWORD_LENGTH} required />
               </Field>
               <Field label="আবার লিখুন" required>
-                <input name="confirm" type="password" autoComplete="new-password" minLength={6} required />
+                <input name="confirm" type="password" autoComplete="new-password" minLength={MIN_PASSWORD_LENGTH} required />
               </Field>
             </div>
             <div className="form-actions">
@@ -317,7 +377,7 @@ export default function DashboardPage() {
                     <div className="list-title">{n.title}</div>
                     <p className="list-text" style={{ whiteSpace: 'pre-line' }}>{n.body}</p>
                   </div>
-                  <span className="small muted" style={{ whiteSpace: 'nowrap' }}>{dateLabel(n.created_at)}</span>
+                  <span className="small muted" style={{ whiteSpace: 'nowrap' }}>{timestampDateLabel(n.created_at)}</span>
                 </div>
               ))}
             </div>
@@ -441,7 +501,7 @@ export default function DashboardPage() {
                     <p className="small" style={{ marginTop: 8, whiteSpace: 'pre-line', color: 'var(--ink)' }}>{o.body}</p>
                     {o.reply ? (
                       <div className="notice notice-success" style={{ marginTop: 10 }}>
-                        <strong className="notice-title">অ্যাডমিনের উত্তর {o.replied_at ? `(${dateLabel(o.replied_at)})` : ''}</strong>
+                        <strong className="notice-title">অ্যাডমিনের উত্তর {o.replied_at ? `(${timestampDateLabel(o.replied_at)})` : ''}</strong>
                         {o.reply}
                       </div>
                     ) : (
@@ -479,7 +539,7 @@ export default function DashboardPage() {
               </>
             ) : (
               <Notice tone="success" title="সব জমা হালনাগাদ">
-                {monthLabel(periodFromKey('2026-01'))} থেকে এ পর্যন্ত নির্ধারিত সব মাসিক জমা পরিশোধিত হয়েছে।
+                {monthLabel(member.dues_start_on || '2026-01-01')} থেকে এ পর্যন্ত নির্ধারিত সব মাসিক জমা পরিশোধিত হয়েছে।
               </Notice>
             )}
           </Card>
@@ -528,6 +588,8 @@ export default function DashboardPage() {
               <dd>{tk(member.rate)}</dd>
               <dt>সদস্যপদ</dt>
               <dd>{dateLabel(member.joined_on)} থেকে</dd>
+              <dt>বকেয়া গণনা</dt>
+              <dd>{monthLabel(member.dues_start_on || member.joined_on)} থেকে</dd>
               <dt>ভূমিকা</dt>
               <dd>{member.is_admin ? 'অ্যাডমিন' : 'সদস্য'}</dd>
             </dl>

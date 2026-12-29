@@ -1,3 +1,4 @@
+import Image from 'next/image'
 import Link from 'next/link'
 import { SITE_NAME, SITE_TAGLINE } from '@/lib/constants'
 
@@ -6,7 +7,7 @@ export function SiteFooter() {
     <footer className="footer">
       <div className="container footer-inner">
         <div className="footer-brand">
-          <img src="/logo.png" alt="" width={52} height={52} />
+          <Image src="/logo.jpg" alt="" width={52} height={52} />
           <div>
             <strong>{SITE_NAME}</strong>
             <p>{SITE_TAGLINE}</p>

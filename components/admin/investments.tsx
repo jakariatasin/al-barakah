@@ -6,7 +6,7 @@ import type { AdminData } from '@/lib/admin-data'
 import { memberName } from '@/lib/admin-data'
 import { investmentSummary } from '@/lib/finance'
 import { INVESTMENT_STATUS } from '@/lib/labels'
-import { bn, dateLabel, num, tk, todayISO } from '@/lib/format'
+import { dateLabel, num, tk, todayISO } from '@/lib/format'
 import { supabase } from '@/lib/supabase'
 import type { Investment } from '@/lib/types'
 
@@ -18,12 +18,6 @@ export function InvestmentsTab({ data, reload }: { data: AdminData; reload: () =
   const pending = data.investments.filter((i) => i.status === 'pending')
   const approved = data.investments.filter((i) => i.status === 'approved')
   const others = data.investments.filter((i) => i.status === 'rejected' || i.status === 'closed')
-
-  const totalApproved = approved.reduce((s, i) => s + Number(i.amount), 0)
-  const totalOutstanding = approved.reduce((s, i) => {
-    const s2 = investmentSummary(i.id, data.installments)
-    return s + s2.due
-  }, 0)
 
   async function run(action: () => PromiseLike<{ error: { message: string } | null }>, success: string) {
     setBusy(true)
@@ -42,18 +36,10 @@ export function InvestmentsTab({ data, reload }: { data: AdminData; reload: () =
   function decide(inv: Investment, approve: boolean) {
     const verb = approve ? 'অনুমোদন' : 'বাতিল'
     if (!window.confirm(`${memberName(data, inv.member_id)} — ${tk(inv.amount)} বিনিয়োগের আবেদন ${verb} করবেন?`)) return
-    void run(async () => {
-      const { error } = await supabase().from('investments').update({
-        status: approve ? 'approved' : 'rejected',
-        approved_on: approve ? todayISO() : null,
-      }).eq('id', inv.id)
-      if (error) return { error }
-      await supabase().from('messages').insert({
-        member_id: inv.member_id,
-        body: `আপনার ${tk(inv.amount)} বিনিয়োগের আবেদন ${approve ? 'অনুমোদিত হয়েছে' : 'বাতিল করা হয়েছে'}।${approve ? ' কিস্তির তালিকা সদস্য প্যানেলে দেখা যাবে।' : ''}`,
-      })
-      return { error: null }
-    }, `আবেদন ${verb} করা হয়েছে এবং সদস্যকে বার্তা পাঠানো হয়েছে।`)
+    void run(
+      () => supabase().rpc('decide_investment', { p_id: inv.id, p_approve: approve }),
+      `আবেদন ${verb} করা হয়েছে এবং সদস্যকে বার্তা পাঠানো হয়েছে।`,
+    )
   }
 
   async function addInstallment(event: React.FormEvent<HTMLFormElement>, inv: Investment) {
@@ -71,7 +57,7 @@ export function InvestmentsTab({ data, reload }: { data: AdminData; reload: () =
       return
     }
     const ok = await run(
-      () => supabase().from('installments').insert({ investment_id: inv.id, due_on: dueOn, amount }),
+      () => supabase().rpc('add_installment', { p_investment: inv.id, p_amount: amount, p_due_on: dueOn }),
       'কিস্তি যোগ হয়েছে।',
     )
     if (ok) form.reset()
@@ -79,19 +65,23 @@ export function InvestmentsTab({ data, reload }: { data: AdminData; reload: () =
 
   async function markPaid(id: number) {
     await run(
-      () => supabase().from('installments').update({ paid_on: todayISO(), method: 'নগদ' }).eq('id', id),
+      () => supabase().rpc('mark_installment_paid', { p_id: id, p_method: 'নগদ' }),
       'কিস্তি পরিশোধ হিসেবে চিহ্নিত হয়েছে।',
     )
   }
 
-  async function removeInstallment(id: number) {
-    if (!window.confirm('এই কিস্তির রেকর্ড মুছে ফেলবেন?')) return
-    await run(() => supabase().from('installments').delete().eq('id', id), 'কিস্তি মুছে ফেলা হয়েছে।')
+  async function cancelInstallment(id: number) {
+    const reason = window.prompt('এই কিস্তি বাতিল করবেন? রেকর্ড মুছে যাবে না।\n\nকারণ (ঐচ্ছিক):', '')
+    if (reason === null) return
+    await run(
+      () => supabase().rpc('cancel_installment', { p_id: id, p_reason: reason }),
+      'কিস্তি বাতিল করা হয়েছে।',
+    )
   }
 
   async function closeInvestment(inv: Investment) {
     if (!window.confirm(`${memberName(data, inv.member_id)} — বিনিয়োগটি সম্পন্ন হিসেবে চিহ্নিত করবেন?`)) return
-    await run(() => supabase().from('investments').update({ status: 'closed' }).eq('id', inv.id), 'বিনিয়োগ সম্পন্ন হয়েছে।')
+    await run(() => supabase().rpc('close_investment', { p_id: inv.id }), 'বিনিয়োগ সম্পন্ন হয়েছে।')
   }
 
   return (
@@ -99,9 +89,9 @@ export function InvestmentsTab({ data, reload }: { data: AdminData; reload: () =
       {note && <Notice tone={note.tone === 'success' ? 'success' : 'error'}>{note.text}</Notice>}
 
       <div className="grid-4">
-        <Stat label="পর্যালোচনাধীন" value={`${num(pending.length)}টি`} hint="অনুমোদনের অপেক্ষায়" tone="amber" />
-        <Stat label="অনুমোদিত বিনিয়োগ" value={tk(totalApproved)} hint={`${num(approved.length)}টি চলমান`} tone="green" />
-        <Stat label="কিস্তি বাকি" value={tk(totalOutstanding)} hint="পরিশোধযোগ্য" tone="red" />
+        <Stat label="পর্যালোচনাধীন" value={`${num(data.investmentTotals.pending_count)}টি`} hint="অনুমোদনের অপেক্ষায়" tone="amber" />
+        <Stat label="অনুমোদিত বিনিয়োগ" value={tk(data.investmentTotals.approved_amount)} hint={`${num(data.investmentTotals.approved_count)}টি চলমান`} tone="green" />
+        <Stat label="কিস্তি বাকি" value={tk(data.investmentTotals.outstanding)} hint="অনির্ধারিত অংশসহ" tone="red" />
         <Stat label="সর্বমোট আবেদন" value={`${num(data.investments.length)}টি`} tone="navy" />
       </div>
 
@@ -132,8 +122,9 @@ export function InvestmentsTab({ data, reload }: { data: AdminData; reload: () =
         ) : (
           <div className="stack">
             {approved.map((inv) => {
-              const summary = investmentSummary(inv.id, data.installments)
+              const summary = investmentSummary(inv.id, data.installments, Number(inv.amount))
               const isOpen = selected === inv.id
+              const canClose = summary.unscheduled === 0 && summary.unpaid === 0 && summary.list.length > 0
               return (
                 <div className="detail-box" key={inv.id}>
                   <div className="row" style={{ alignItems: 'flex-start', flexWrap: 'wrap' }}>
@@ -150,7 +141,7 @@ export function InvestmentsTab({ data, reload }: { data: AdminData; reload: () =
                       <button type="button" className="btn btn-outline btn-xs" onClick={() => setSelected(isOpen ? null : inv.id)}>
                         {isOpen ? 'গুটিয়ে নিন' : 'কিস্তি দেখুন'}
                       </button>
-                      {summary.due <= 0 && (
+                      {canClose && (
                         <button type="button" className="btn btn-ghost btn-xs" disabled={busy} onClick={() => void closeInvestment(inv)}>
                           সম্পন্ন করুন
                         </button>
@@ -177,7 +168,7 @@ export function InvestmentsTab({ data, reload }: { data: AdminData; reload: () =
                                 {!i.paid_on && (
                                   <>
                                     <button type="button" className="btn btn-green btn-xs" disabled={busy} onClick={() => void markPaid(i.id)}>পরিশোধ</button>
-                                    <button type="button" className="btn btn-ghost btn-xs" disabled={busy} onClick={() => void removeInstallment(i.id)}>মুছুন</button>
+                                    <button type="button" className="btn btn-ghost btn-xs" disabled={busy} onClick={() => void cancelInstallment(i.id)}>বাতিল</button>
                                   </>
                                 )}
                               </td>
@@ -195,6 +186,9 @@ export function InvestmentsTab({ data, reload }: { data: AdminData; reload: () =
                         </Field>
                         <button type="submit" className="btn btn-primary btn-sm" disabled={busy}>কিস্তি যোগ করুন</button>
                       </form>
+                      {summary.unscheduled > 0 && (
+                        <p className="table-note">এখনো {tk(summary.unscheduled)} কিস্তিতে ভাগ করা হয়নি। সম্পন্ন করতে পুরো অঙ্কের কিস্তি লাগবে।</p>
+                      )}
                     </div>
                   )}
                 </div>

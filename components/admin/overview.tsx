@@ -2,9 +2,7 @@
 
 import { useMemo } from 'react'
 import { Badge, Card, Empty, Stat, Table } from '@/components/ui'
-import type { AdminData } from '@/lib/admin-data'
-import { memberName } from '@/lib/admin-data'
-import { summarize } from '@/lib/finance'
+import { memberName, summaryOf, totalDue, type AdminData } from '@/lib/admin-data'
 import { ACTION_LABELS, ENTITY_LABELS } from '@/lib/labels'
 import { bn, dateLabel, monthLabel, num, timeLabel, tk, todayISO } from '@/lib/format'
 import type { Member } from '@/lib/types'
@@ -12,27 +10,21 @@ import type { Member } from '@/lib/types'
 export function OverviewTab({ data, onTab }: { data: AdminData; onTab: (id: string) => void }) {
   const stats = useMemo(() => {
     const activeMembers = data.members.filter((m) => m.active)
-    const month = todayISO().slice(0, 7)
-    const collectedThisMonth = data.deposits
-      .filter((d) => !d.reversed_at && (d.received_on ?? '').slice(0, 7) === month)
-      .reduce((s, d) => s + Number(d.amount), 0)
-    let totalDue = 0
     const dueRows: { member: Member; due: number; unpaid: number }[] = []
-    for (const m of activeMembers) {
-      const dues = summarize(m, data.deposits.filter((d) => d.member_id === m.id))
-      totalDue += dues.due
-      if (dues.due > 0) dueRows.push({ member: m, due: dues.due, unpaid: dues.unpaidKeys.length })
+    for (const m of data.members) {
+      const dues = summaryOf(data, m.id)
+      if ((dues?.due ?? 0) > 0) dueRows.push({ member: m, due: dues?.due ?? 0, unpaid: dues?.unpaid_count ?? 0 })
     }
     dueRows.sort((a, b) => b.due - a.due)
     return {
       activeCount: activeMembers.length,
-      collectedThisMonth,
-      totalDue,
+      collectedThisMonth: data.overview.collected_this_month,
+      totalDue: totalDue(data),
       dueRows,
-      pendingInvestments: data.investments.filter((i) => i.status === 'pending').length,
+      pendingInvestments: data.investmentTotals.pending_count,
       newOpinions: data.opinions.filter((o) => o.status === 'new').length,
-      income: data.ledger.filter((l) => l.kind === 'income').reduce((s, l) => s + Number(l.amount), 0),
-      expense: data.ledger.filter((l) => l.kind === 'expense').reduce((s, l) => s + Number(l.amount), 0),
+      income: data.ledgerTotals.income,
+      expense: data.ledgerTotals.expense,
     }
   }, [data])
 
@@ -46,7 +38,7 @@ export function OverviewTab({ data, onTab }: { data: AdminData; onTab: (id: stri
         <Stat label="সক্রিয় সদস্য" value={`${num(stats.activeCount)} জন`} hint={`মোট ${num(data.members.length)} জনের মধ্যে`} tone="navy" />
         <Stat label="মোট সঞ্চয়" value={tk(data.total)} hint="সক্রিয় সব জমা" tone="green" />
         <Stat label="এই মাসে সংগ্রহ" value={tk(stats.collectedThisMonth)} hint={monthLabel(todayISO())} tone="blue" />
-        <Stat label="মোট বকেয়া" value={tk(stats.totalDue)} hint={`${num(stats.dueRows.length)} জনের বকেয়া`} tone={stats.totalDue ? 'red' : 'green'} />
+        <Stat label="মোট বকেয়া" value={tk(stats.totalDue)} hint={`${num(stats.dueRows.length)} জনের বকেয়া · সব সদস্য`} tone={stats.totalDue ? 'red' : 'green'} />
       </div>
 
       <div className="grid-4">
