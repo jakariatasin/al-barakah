@@ -1,6 +1,7 @@
 'use client'
 
 import { useMemo, useState } from 'react'
+import { BusyLabel } from '@/components/brand-loader'
 import { Badge, Card, Empty, Field, Notice, Stat, Table } from '@/components/ui'
 import { memberName, summaryOf, totalDue, type AdminData } from '@/lib/admin-data'
 import { previewMonthlyPeriods } from '@/lib/finance'
@@ -152,7 +153,7 @@ export function DepositsTab({ data, reload }: { data: AdminData; reload: () => P
             {note && <Notice tone={note.tone === 'success' ? 'success' : 'error'}>{note.text}</Notice>}
             <div className="form-actions">
               <button type="submit" className="btn btn-primary" disabled={busy}>
-                {busy ? 'সংরক্ষণ হচ্ছে…' : 'জমা নিশ্চিত করুন'}
+                <BusyLabel busy={busy} idle="জমা নিশ্চিত করুন" pending="সংরক্ষণ হচ্ছে…" />
               </button>
               <span className="small muted">জমা দেওয়ার পর সদস্যের কাছে বার্তা যাবে।</span>
             </div>

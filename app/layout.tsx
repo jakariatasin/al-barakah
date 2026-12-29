@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from 'next'
 import './globals.css'
 import { kalpurush } from '@/app/fonts'
 import { AuthProvider } from '@/components/auth-provider'
+import { BootSplash } from '@/components/boot-splash'
 import { SITE_NAME, SITE_TAGLINE } from '@/lib/constants'
 
 export const metadata: Metadata = {
@@ -33,6 +34,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="bn" className={kalpurush.variable}>
       <body className={kalpurush.className}>
+        <BootSplash />
         <AuthProvider>{children}</AuthProvider>
       </body>
     </html>

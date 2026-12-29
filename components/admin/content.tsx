@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { BusyLabel } from '@/components/brand-loader'
 import { Badge, Card, Empty, Field, Notice, Table } from '@/components/ui'
 import type { AdminData } from '@/lib/admin-data'
 import { PROJECT_STATUS } from '@/lib/labels'
@@ -111,7 +112,7 @@ export function ProjectsTab({ data, reload }: { data: AdminData; reload: () => P
           </label>
           <div className="form-actions">
             <button type="submit" className="btn btn-primary" disabled={busy}>
-              {busy ? 'সংরক্ষণ হচ্ছে…' : editing ? 'পরিবর্তন সংরক্ষণ' : 'প্রকল্প যোগ করুন'}
+              <BusyLabel busy={busy} idle={editing ? 'পরিবর্তন সংরক্ষণ' : 'প্রকল্প যোগ করুন'} pending="সংরক্ষণ হচ্ছে…" />
             </button>
             {editing && (
               <button type="button" className="btn btn-ghost" onClick={() => setEditing(null)}>নতুন হিসেবে লিখুন</button>
@@ -231,7 +232,7 @@ export function DocumentsTab({ data, reload }: { data: AdminData; reload: () => 
           </label>
           <div className="form-actions">
             <button type="submit" className="btn btn-primary" disabled={busy}>
-              {busy ? 'সংরক্ষণ হচ্ছে…' : 'নথি যোগ করুন'}
+              <BusyLabel busy={busy} idle="নথি যোগ করুন" pending="সংরক্ষণ হচ্ছে…" />
             </button>
           </div>
         </form>
@@ -328,7 +329,7 @@ export function AnnouncementsTab({ data, reload }: { data: AdminData; reload: ()
           </label>
           <div className="form-actions">
             <button type="submit" className="btn btn-primary" disabled={busy}>
-              {busy ? 'প্রকাশ হচ্ছে…' : 'ঘোষণা প্রকাশ করুন'}
+              <BusyLabel busy={busy} idle="ঘোষণা প্রকাশ করুন" pending="প্রকাশ হচ্ছে…" />
             </button>
           </div>
         </form>

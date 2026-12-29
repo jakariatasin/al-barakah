@@ -4,6 +4,7 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { useState } from 'react'
 import { AuthWait } from '@/components/auth-wait'
+import { BusyLabel } from '@/components/brand-loader'
 import { Field, Notice } from '@/components/ui'
 import { SITE_NAME, SITE_TAGLINE, MIN_PASSWORD_LENGTH } from '@/lib/constants'
 import { bn } from '@/lib/format'
@@ -177,7 +178,11 @@ export default function SignupPage() {
           {busy && <AuthWait label="সাইন আপ জমা হচ্ছে…" />}
           {error && <div className="auth-reveal"><Notice tone="error">{error}</Notice></div>}
           <button type="submit" className="btn btn-primary btn-block" disabled={busy || checking}>
-            {busy ? 'জমা হচ্ছে…' : unlocked ? 'সাইন আপ করুন' : 'নম্বর যাচাই করুন'}
+            <BusyLabel
+              busy={busy}
+              idle={checking ? 'নম্বর যাচাই করুন' : unlocked ? 'সাইন আপ করুন' : 'নম্বর যাচাই করুন'}
+              pending="জমা হচ্ছে…"
+            />
           </button>
         </form>
 

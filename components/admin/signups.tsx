@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { BusyLabel } from '@/components/brand-loader'
 import { Card, Empty, Notice, Table } from '@/components/ui'
 import type { AdminData } from '@/lib/admin-data'
 import { bn, timeLabel } from '@/lib/format'
@@ -56,7 +57,7 @@ export function SignupsTab({ data, reload }: { data: AdminData; reload: () => Pr
                 <td>{m.login_requested_at ? timeLabel(m.login_requested_at) : '—'}</td>
                 <td className="right">
                   <button type="button" className="btn btn-primary btn-xs" disabled={busy} onClick={() => void review(m.id, true)}>
-                    অনুমোদন
+                    <BusyLabel busy={busy} idle="অনুমোদন" pending="অনুমোদন হচ্ছে…" />
                   </button>
                   <button type="button" className="btn btn-ghost btn-xs" disabled={busy} onClick={() => void review(m.id, false)}>
                     বাতিল

@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { BusyLabel } from '@/components/brand-loader'
 import { Badge, Card, Empty, Field, Notice, Stat, Table } from '@/components/ui'
 import type { AdminData } from '@/lib/admin-data'
 import { memberName } from '@/lib/admin-data'
@@ -107,7 +108,9 @@ export function InvestmentsTab({ data, reload }: { data: AdminData; reload: () =
                 <td>{inv.purpose || '—'}</td>
                 <td>{dateLabel(inv.requested_on)}</td>
                 <td className="right">
-                  <button type="button" className="btn btn-green btn-xs" disabled={busy} onClick={() => decide(inv, true)}>অনুমোদন</button>
+                  <button type="button" className="btn btn-green btn-xs" disabled={busy} onClick={() => decide(inv, true)}>
+                    <BusyLabel busy={busy} idle="অনুমোদন" pending="অনুমোদন হচ্ছে…" />
+                  </button>
                   <button type="button" className="btn btn-danger btn-xs" disabled={busy} onClick={() => decide(inv, false)}>বাতিল</button>
                 </td>
               </tr>
@@ -184,7 +187,9 @@ export function InvestmentsTab({ data, reload }: { data: AdminData; reload: () =
                         <Field label="কিস্তির তারিখ" required>
                           <input name="due_on" type="date" defaultValue={todayISO()} required />
                         </Field>
-                        <button type="submit" className="btn btn-primary btn-sm" disabled={busy}>কিস্তি যোগ করুন</button>
+                        <button type="submit" className="btn btn-primary btn-sm" disabled={busy}>
+                          <BusyLabel busy={busy} idle="কিস্তি যোগ করুন" pending="সংরক্ষণ হচ্ছে…" />
+                        </button>
                       </form>
                       {summary.unscheduled > 0 && (
                         <p className="table-note">এখনো {tk(summary.unscheduled)} কিস্তিতে ভাগ করা হয়নি। সম্পন্ন করতে পুরো অঙ্কের কিস্তি লাগবে।</p>

@@ -1,6 +1,7 @@
 'use client'
 
 import { useMemo, useState } from 'react'
+import { BusyLabel } from '@/components/brand-loader'
 import { Badge, Card, Empty, Field, Modal, Notice, Stat, Table } from '@/components/ui'
 import type { AdminData } from '@/lib/admin-data'
 import { nextMemberNo } from '@/lib/finance'
@@ -355,7 +356,7 @@ export function MembersTab({ data, reload }: { data: AdminData; reload: () => Pr
 
           <div className="form-actions">
             <button type="submit" className="btn btn-primary" disabled={busy}>
-              {busy ? 'সংরক্ষণ হচ্ছে…' : editing ? 'পরিবর্তন সংরক্ষণ করুন' : 'সদস্য যোগ করুন'}
+              <BusyLabel busy={busy} idle={editing ? 'পরিবর্তন সংরক্ষণ করুন' : 'সদস্য যোগ করুন'} pending="সংরক্ষণ হচ্ছে…" />
             </button>
             <button
               type="button"

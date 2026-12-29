@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { BusyLabel } from '@/components/brand-loader'
 import { Badge, Card, Empty, Field, Notice, Table } from '@/components/ui'
 import type { AdminData } from '@/lib/admin-data'
 import { ACTION_LABELS, ENTITY_LABELS } from '@/lib/labels'
@@ -106,7 +107,7 @@ export function SettingsTab({ data, reload }: { data: AdminData; reload: () => P
           </div>
           <div className="form-actions">
             <button type="submit" className="btn btn-primary" disabled={busy}>
-              {busy ? 'সংরক্ষণ হচ্ছে…' : 'সেটিংস সংরক্ষণ করুন'}
+              <BusyLabel busy={busy} idle="সেটিংস সংরক্ষণ করুন" pending="সংরক্ষণ হচ্ছে…" />
             </button>
           </div>
         </form>

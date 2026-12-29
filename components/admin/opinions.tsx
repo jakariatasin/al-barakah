@@ -1,6 +1,7 @@
 'use client'
 
 import { useMemo, useState } from 'react'
+import { BusyLabel } from '@/components/brand-loader'
 import { Badge, Card, Empty, Field, Notice, Stat } from '@/components/ui'
 import type { AdminData } from '@/lib/admin-data'
 import { memberName } from '@/lib/admin-data'
@@ -144,7 +145,9 @@ export function OpinionsTab({ data, reload }: { data: AdminData; reload: () => P
                         <textarea name="reply" rows={3} defaultValue={o.reply ?? ''} required />
                       </Field>
                       <div className="form-actions">
-                        <button type="submit" className="btn btn-primary btn-sm" disabled={busy}>উত্তর সংরক্ষণ</button>
+                        <button type="submit" className="btn btn-primary btn-sm" disabled={busy}>
+                          <BusyLabel busy={busy} idle="উত্তর সংরক্ষণ" pending="সংরক্ষণ হচ্ছে…" />
+                        </button>
                         <button type="button" className="btn btn-ghost btn-sm" onClick={() => setReplying(null)}>বাতিল</button>
                       </div>
                     </form>
@@ -179,7 +182,7 @@ export function OpinionsTab({ data, reload }: { data: AdminData; reload: () => P
             </Field>
             <div className="form-actions">
               <button type="submit" className="btn btn-primary" disabled={busy}>
-                {busy ? 'পাঠানো হচ্ছে…' : 'বার্তা পাঠান'}
+                <BusyLabel busy={busy} idle="বার্তা পাঠান" pending="পাঠানো হচ্ছে…" />
               </button>
             </div>
           </form>

@@ -991,6 +991,95 @@ textarea:disabled {
   height: 72px;
 }
 
+.auth-wait-sm {
+  display: inline-flex;
+  flex-direction: row;
+  align-items: center;
+  padding: 0;
+  gap: 0;
+}
+
+.auth-wait-mark-sm,
+.auth-wait-mark-sm svg {
+  width: 18px;
+  height: 18px;
+}
+
+.auth-wait-mark-sm .auth-wait-track,
+.auth-wait-mark-sm .auth-wait-ring {
+  stroke-width: 7;
+}
+
+.auth-wait-lg {
+  padding: 42px 16px;
+}
+
+.auth-wait-splash .auth-wait-mark,
+.boot-splash .auth-wait-mark,
+.boot-splash .auth-wait-mark svg {
+  width: 84px;
+  height: 84px;
+}
+
+.btn-busy {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.boot-splash-wrap {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  transition: opacity 0.28s ease;
+}
+
+.boot-splash-wrap.fade {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.boot-splash {
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: 24px;
+  background:
+    radial-gradient(700px 280px at 80% 0%, #e6f2e4 0%, rgba(230, 242, 228, 0) 60%),
+    linear-gradient(160deg, #eaf3f8 0%, #f7faf8 100%);
+  text-align: center;
+}
+
+.boot-splash img {
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  background: #fff;
+  object-fit: contain;
+}
+
+.boot-splash-name {
+  margin: 0;
+  color: var(--muted);
+  font-size: 14px;
+}
+
 .auth-wait-mark svg {
   display: block;
 }
@@ -1083,8 +1172,10 @@ textarea:disabled {
   .auth-reveal,
   .auth-wait-ring,
   .auth-wait-crescent,
-  .auth-wait-dots i {
+  .auth-wait-dots i,
+  .boot-splash-wrap {
     animation: none;
+    transition: none;
   }
 
   .auth-wait-ring {
