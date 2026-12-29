@@ -2,6 +2,8 @@ import type { Metadata } from 'next'
 import { Empty, Notice } from '@/components/ui'
 import { getNotices } from '@/lib/content'
 import { timestampDateLabel } from '@/lib/format'
+import { Pin } from 'lucide-react'
+import { Icon } from '@/components/icon'
 
 export const revalidate = 60
 
@@ -27,7 +29,13 @@ export default async function NoticesPage() {
             <article key={n.id} className={n.pinned ? 'notice-card pinned' : 'notice-card'}>
               <div className="meta">
                 {timestampDateLabel(n.created_at)}
-                {n.pinned ? ' · 📌 গুরুত্বপূর্ণ' : ''}
+                {n.pinned ? (
+                  <span className="pin-label">
+                    {' · '}
+                    <Icon icon={Pin} size={14} />
+                    গুরুত্বপূর্ণ
+                  </span>
+                ) : null}
               </div>
               <h2 style={{ fontSize: 18 }}>{n.title}</h2>
               <p style={{ marginTop: 8 }}>{n.body}</p>

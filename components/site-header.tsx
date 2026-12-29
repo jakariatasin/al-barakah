@@ -6,6 +6,8 @@ import { useEffect, useState } from 'react'
 import { usePathname, useRouter } from 'next/navigation'
 import { useAuth } from '@/components/auth-provider'
 import { SITE_NAME, SITE_TAGLINE } from '@/lib/constants'
+import { Menu, X } from 'lucide-react'
+import { Icon } from '@/components/icon'
 
 const NAV = [
   { href: '/', label: 'হোম' },
@@ -49,11 +51,11 @@ export function SiteHeader() {
         <button
           type="button"
           className="nav-toggle"
-          aria-label="মেনু খুলুন"
+          aria-label={open ? 'মেনু বন্ধ করুন' : 'মেনু খুলুন'}
           aria-expanded={open}
           onClick={() => setOpen((v) => !v)}
         >
-          <span aria-hidden>{open ? '✕' : '☰'}</span>
+          <Icon icon={open ? X : Menu} size={20} />
         </button>
 
         <div className={open ? 'navtools open' : 'navtools'}>

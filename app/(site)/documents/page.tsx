@@ -3,6 +3,8 @@ import { Badge, Card, Empty, Notice } from '@/components/ui'
 import { getDocuments } from '@/lib/content'
 import { timestampDateLabel } from '@/lib/format'
 import { safeHttpUrl } from '@/lib/urls'
+import { FileText } from 'lucide-react'
+import { Icon } from '@/components/icon'
 
 export const revalidate = 60
 
@@ -37,7 +39,7 @@ export default async function DocumentsPage() {
               <div className="doc-item" key={doc.id}>
                 <div>
                   <div className="doc-title">
-                    <span aria-hidden>📄</span>
+                    <Icon icon={FileText} size={18} />
                     {doc.title}
                   </div>
                   {doc.note && <p className="doc-note">{doc.note}</p>}

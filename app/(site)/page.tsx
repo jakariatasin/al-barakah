@@ -4,24 +4,26 @@ import { Badge, Card, SectionHead, Stat, Empty, Notice } from '@/components/ui'
 import { getNotices, getProjects, getStats, PROJECT_STATUS } from '@/lib/content'
 import { dateLabel, num, timestampDateLabel, tk } from '@/lib/format'
 import { SITE_MOTTO, SITE_NAME } from '@/lib/constants'
+import { HeartHandshake, PiggyBank, Pin, TrendingUp, Users, Wallet } from 'lucide-react'
+import { Icon } from '@/components/icon'
 
 export const revalidate = 60
 
 const FEATURES = [
   {
-    icon: '◈',
+    icon: PiggyBank,
     title: 'নিয়মিত সঞ্চয়',
     text: 'সদস্যদের মাসিক সঞ্চয়, জমার ইতিহাস ও বকেয়ার হিসাব স্বচ্ছভাবে সংরক্ষণ করা হয়।',
     green: false,
   },
   {
-    icon: '↗',
+    icon: TrendingUp,
     title: 'সম্মিলিত বিনিয়োগ',
     text: 'সমিতির নীতিমালা অনুযায়ী বিনিয়োগ আবেদন, অনুমোদন ও কিস্তি ব্যবস্থাপনা।',
     green: true,
   },
   {
-    icon: '♡',
+    icon: HeartHandshake,
     title: 'কল্যাণমূলক উদ্যোগ',
     text: 'সদস্য ও সমাজের কল্যাণে পরিকল্পিত প্রকল্প গ্রহণ ও বাস্তবায়ন।',
     green: false,
@@ -80,10 +82,10 @@ export default async function HomePage() {
           </Notice>
         ) : (
           <div className="grid-4">
-            <Stat label="মোট সদস্য" value={`${num(stats.data.members)} জন`} hint="সক্রিয় সদস্য" tone="navy" icon="👥" />
-            <Stat label="মোট সঞ্চয়" value={tk(stats.data.savings)} hint="সব ধরনের জমা" tone="green" icon="◈" />
-            <Stat label="প্রকাশিত প্রকল্প" value={`${num(stats.data.projects)}টি`} hint="চলমান ও পরিকল্পিত" tone="blue" icon="↗" />
-            <Stat label="তহবিলের স্থিতি" value={tk(stats.data.fund)} hint="আয় বাদে ব্যয়" tone="amber" icon="♡" />
+            <Stat label="মোট সদস্য" value={`${num(stats.data.members)} জন`} hint="সক্রিয় সদস্য" tone="navy" icon={<Icon icon={Users} />} />
+            <Stat label="মোট সঞ্চয়" value={tk(stats.data.savings)} hint="সব ধরনের জমা" tone="green" icon={<Icon icon={PiggyBank} />} />
+            <Stat label="প্রকাশিত প্রকল্প" value={`${num(stats.data.projects)}টি`} hint="চলমান ও পরিকল্পিত" tone="blue" icon={<Icon icon={TrendingUp} />} />
+            <Stat label="তহবিলের স্থিতি" value={tk(stats.data.fund)} hint="আয় বাদে ব্যয়" tone="amber" icon={<Icon icon={Wallet} />} />
           </div>
         )}
       </section>
@@ -93,7 +95,9 @@ export default async function HomePage() {
         <div className="grid-3">
           {FEATURES.map((f) => (
             <Card key={f.title}>
-              <div className={f.green ? 'feature-icon green' : 'feature-icon'} aria-hidden>{f.icon}</div>
+              <div className={f.green ? 'feature-icon green' : 'feature-icon'}>
+                <Icon icon={f.icon} size={20} />
+              </div>
               <h3 className="card-title" style={{ marginBottom: 6 }}>{f.title}</h3>
               <p className="muted small" style={{ lineHeight: 1.7 }}>{f.text}</p>
             </Card>
@@ -151,7 +155,13 @@ export default async function HomePage() {
               <article key={n.id} className={n.pinned ? 'notice-card pinned' : 'notice-card'}>
                 <div className="meta">
                   {timestampDateLabel(n.created_at)}
-                  {n.pinned ? ' · 📌 গুরুত্বপূর্ণ' : ''}
+                  {n.pinned ? (
+                    <span className="pin-label">
+                      {' · '}
+                      <Icon icon={Pin} size={14} />
+                      গুরুত্বপূর্ণ
+                    </span>
+                  ) : null}
                 </div>
                 <h3>{n.title}</h3>
                 <p>{n.body}</p>
