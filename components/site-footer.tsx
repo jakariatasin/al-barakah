@@ -19,15 +19,17 @@ export function SiteFooter() {
             <p>{SITE_TAGLINE}</p>
           </div>
         </div>
-        {approved ? (
-          <nav className="footer-links" aria-label="ফুটার মেনু">
-            <Link href="/about">আমাদের সম্পর্কে</Link>
-            <Link href="/projects">প্রকল্প</Link>
-            <Link href="/documents">নথিপত্র</Link>
-            <Link href="/notices">ঘোষণা</Link>
-            <Link href="/contact">যোগাযোগ</Link>
-          </nav>
-        ) : null}
+        <nav className="footer-links" aria-label="ফুটার মেনু">
+          <Link href="/about">আমাদের সম্পর্কে</Link>
+          {approved ? (
+            <>
+              <Link href="/projects">প্রকল্প</Link>
+              <Link href="/documents">নথিপত্র</Link>
+              <Link href="/notices">ঘোষণা</Link>
+            </>
+          ) : null}
+          <Link href="/contact">যোগাযোগ</Link>
+        </nav>
         <p className="footer-note" suppressHydrationWarning>
           © ২০২৬ {SITE_NAME}। সর্বস্বত্ব সংরক্ষিত।
         </p>
