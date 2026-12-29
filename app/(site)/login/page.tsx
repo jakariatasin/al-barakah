@@ -5,7 +5,8 @@ import Link from 'next/link'
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { useAuth } from '@/components/auth-provider'
-import { Field, Loading, Notice } from '@/components/ui'
+import { AuthWait } from '@/components/auth-wait'
+import { Field, Notice } from '@/components/ui'
 import { SITE_NAME, SITE_TAGLINE } from '@/lib/constants'
 import { supabaseReady } from '@/lib/supabase'
 
@@ -44,8 +45,8 @@ export default function LoginPage() {
     else router.replace('/dashboard')
   }
 
-  if (!ready) return <Loading label="প্রস্তুত হচ্ছে…" />
-  if (session && memberLoading) return <Loading label="সদস্য তথ্য যাচাই হচ্ছে…" />
+  if (!ready) return <AuthWait label="প্রস্তুত হচ্ছে…" />
+  if (session && memberLoading) return <AuthWait label="সদস্য তথ্য যাচাই হচ্ছে…" />
   if (session && !member) {
     return (
       <div className="auth-wrap">
@@ -63,7 +64,7 @@ export default function LoginPage() {
       </div>
     )
   }
-  if (session) return <Loading label="প্যানেলে পাঠানো হচ্ছে…" />
+  if (session) return <AuthWait label="প্যানেলে পাঠানো হচ্ছে…" />
 
   return (
     <div className="auth-wrap">
@@ -117,6 +118,7 @@ export default function LoginPage() {
             </Field>
           </div>
 
+          {busy && <AuthWait label="প্রবেশ করা হচ্ছে…" />}
           {error && <Notice tone="error">{error}</Notice>}
           <button type="submit" className="btn btn-primary btn-block" disabled={busy || !supabaseReady}>
             {busy ? 'প্রবেশ করা হচ্ছে…' : 'লগইন করুন'}
