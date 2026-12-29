@@ -16,6 +16,7 @@ import { OpinionsTab } from '@/components/admin/opinions'
 import { ReportsTab } from '@/components/admin/reports'
 import { AuditTab, SettingsTab } from '@/components/admin/system'
 import { AssociationOverview } from '@/components/association-overview'
+import { SignupsTab } from '@/components/admin/signups'
 import { bn, num } from '@/lib/format'
 
 export default function AdminPage() {
@@ -41,12 +42,16 @@ export default function AdminPage() {
   useEffect(() => {
     if (!ready) return
     if (!session) {
-      router.replace('/admin/login')
+      router.replace('/login')
       return
     }
     if (memberLoading) return
     if (!member) return
-    if (!member.is_admin || !member.active) {
+    if (member.login_status !== 'approved') {
+      router.replace('/pending')
+      return
+    }
+    if (!member.is_admin || !member.active || member.member_no !== 0) {
       router.replace('/dashboard')
       return
     }
@@ -80,7 +85,7 @@ export default function AdminPage() {
     )
   }
 
-  if (!member.is_admin || !member.active) {
+  if (!member.is_admin || !member.active || member.member_no !== 0) {
     return (
       <Notice tone="warn" title="অনুমতি নেই">
         এই পাতা শুধু অ্যাডমিনের জন্য। <Link href="/dashboard">সদস্য প্যানেলে যান</Link>।
@@ -104,12 +109,14 @@ export default function AdminPage() {
 
   const pendingInvestments = data.investments.filter((i) => i.status === 'pending').length
   const newOpinions = data.opinions.filter((o) => o.status === 'new').length
+  const pendingSignups = data.members.filter((m) => m.login_status === 'pending').length
 
   const tabs = [
     { id: 'overview', label: 'সারসংক্ষেপ' },
     { id: 'association', label: 'সমিতির তথ্য' },
     { id: 'deposits', label: 'জমা' },
     { id: 'members', label: 'সদস্য' },
+    { id: 'signups', label: 'সাইন আপ', badge: pendingSignups },
     { id: 'investments', label: 'বিনিয়োগ', badge: pendingInvestments },
     { id: 'ledger', label: 'আয়-ব্যয়' },
     { id: 'projects', label: 'প্রকল্প' },
@@ -153,6 +160,7 @@ export default function AdminPage() {
       {tab === 'association' && <AssociationOverview />}
       {tab === 'deposits' && <DepositsTab data={data} reload={reload} />}
       {tab === 'members' && <MembersTab data={data} reload={reload} />}
+      {tab === 'signups' && <SignupsTab data={data} reload={reload} />}
       {tab === 'investments' && <InvestmentsTab data={data} reload={reload} />}
       {tab === 'ledger' && <LedgerTab data={data} reload={reload} />}
       {tab === 'projects' && <ProjectsTab data={data} reload={reload} />}

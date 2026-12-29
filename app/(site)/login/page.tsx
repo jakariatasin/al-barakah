@@ -20,8 +20,14 @@ export default function LoginPage() {
 
   useEffect(() => {
     if (!ready || !session || memberLoading) return
-    if (member?.is_admin) router.replace('/admin')
-    else if (member) router.replace('/dashboard')
+    if (!member) return
+    if (member.login_status === 'pending' || member.login_status === 'rejected') {
+      router.replace('/pending')
+      return
+    }
+    if (member.login_status === 'approved' && member.active) {
+      router.replace('/dashboard')
+    }
   }, [ready, session, member, memberLoading, router])
 
   const submit = async (event: React.FormEvent<HTMLFormElement>) => {
@@ -34,7 +40,8 @@ export default function LoginPage() {
       setError(result.error)
       return
     }
-    router.replace(result.isAdmin ? '/admin' : '/dashboard')
+    if (result.pending) router.replace('/pending')
+    else router.replace('/dashboard')
   }
 
   if (!ready) return <Loading label="প্রস্তুত হচ্ছে…" />
@@ -49,20 +56,9 @@ export default function LoginPage() {
               ? 'সদস্য তথ্য আনা যায়নি। একটু পরে আবার চেষ্টা করুন।'
               : 'এই লগইনের সঙ্গে কোনো সদস্য রেকর্ড যুক্ত নেই। অ্যাডমিনের সঙ্গে যোগাযোগ করুন।'}
           </p>
-          <div className="actions">
-            <button type="button" className="btn btn-primary" onClick={() => window.location.reload()}>
-              আবার চেষ্টা করুন
-            </button>
-            <button
-              type="button"
-              className="btn btn-outline"
-              onClick={async () => {
-                await signOut()
-              }}
-            >
-              লগআউট
-            </button>
-          </div>
+          <button type="button" className="btn btn-primary" onClick={() => void signOut()}>
+            লগআউট
+          </button>
         </div>
       </div>
     )
@@ -80,16 +76,16 @@ export default function LoginPage() {
           </div>
         </div>
 
-        <h1 className="auth-title">সদস্য লগইন</h1>
+        <h1 className="auth-title">লগইন</h1>
         <p className="auth-sub">মোবাইল নম্বর ও পাসওয়ার্ড দিয়ে প্রবেশ করুন</p>
 
         <form className="form" onSubmit={submit}>
-          <Field label="মোবাইল নম্বর" required hint="যে নম্বর দিয়ে অ্যাকাউন্ট খোলা হয়েছে">
+          <Field label="মোবাইল নম্বর" required hint="০১XXXXXXXXX বা +৮৮০১… দুটোই চলবে">
             <input
               type="tel"
               name="phone"
               autoComplete="tel"
-              inputMode="numeric"
+              inputMode="tel"
               placeholder="01XXXXXXXXX"
               value={phone}
               onChange={(e) => setPhone(e.target.value)}
@@ -128,7 +124,7 @@ export default function LoginPage() {
         </form>
 
         <div className="auth-help">
-          পাসওয়ার্ড ভুলে গেলে বা অ্যাকাউন্ট না থাকলে সমিতির অ্যাডমিনের সঙ্গে যোগাযোগ করুন। <Link href="/contact">যোগাযোগের পাতা</Link>
+          অ্যাকাউন্ট নেই? <Link href="/signup">সাইন আপ</Link>
         </div>
       </div>
     </div>

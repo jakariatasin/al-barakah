@@ -30,6 +30,7 @@ const nextConfig: NextConfig = {
       { source: '/become-member', destination: '/', permanent: false },
       { source: '/member-apply', destination: '/', permanent: false },
       { source: '/membership-application', destination: '/', permanent: false },
+      { source: '/admin/login', destination: '/login', permanent: false },
     ]
   },
   async headers() {

@@ -4,10 +4,11 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import type { Session } from '@supabase/supabase-js'
 import { supabase, supabaseReady } from '@/lib/supabase'
 import { CONTACT_EMAIL_DOMAIN } from '@/lib/constants'
-import { setSessionCookie } from '@/lib/session-cookie'
+import { setApprovedCookie, setSessionCookie } from '@/lib/session-cookie'
+import { normalizeBdPhone } from '@/lib/phone'
 import type { Member } from '@/lib/types'
 
-type SignInResult = { error: string | null; isAdmin?: boolean }
+type SignInResult = { error: string | null; isAdmin?: boolean; pending?: boolean }
 
 type AuthValue = {
   ready: boolean
@@ -53,9 +54,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       return
     }
     loadedUserId.current = userId
-    setMember((data as Member | null) ?? null)
+    const row = (data as Member | null) ?? null
+    setMember(row)
     setMemberError(data ? null : 'missing')
     setMemberLoading(false)
+    setApprovedCookie(Boolean(row?.login_status === 'approved' && row.active))
   }, [])
 
   useEffect(() => {
@@ -95,8 +98,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       if (!supabaseReady) {
         return { error: 'সাইটটি এখনো ডেটাবেজের সঙ্গে যুক্ত হয়নি। অ্যাডমিনের সঙ্গে যোগাযোগ করুন।' }
       }
-      const digits = phone.replace(/[^0-9]/g, '')
-      if (!/^01[3-9][0-9]{8}$/.test(digits)) {
+      const digits = normalizeBdPhone(phone)
+      if (!digits) {
         return { error: 'সঠিক ১১ ডিজিটের মোবাইল নম্বর লিখুন (যেমন: 01712345678)।' }
       }
       if (!password) return { error: 'পাসওয়ার্ড লিখুন।' }
@@ -119,17 +122,31 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       if (uid) {
         const { data: row } = await supabase()
           .from('members')
-          .select('is_admin,active')
+          .select('is_admin,active,login_status,member_no')
           .eq('auth_id', uid)
           .maybeSingle()
         if (row && !row.active) {
           await supabase().auth.signOut()
+          setSessionCookie(false)
           return { error: 'এই সদস্যপদ নিষ্ক্রিয় করা হয়েছে। অ্যাডমিনের সঙ্গে যোগাযোগ করুন।' }
         }
-        isAdmin = Boolean(row?.is_admin && row.active)
+        if (row?.login_status === 'rejected') {
+          await loadMember(uid, true)
+          setSessionCookie(true)
+          setApprovedCookie(false)
+          return { error: null, pending: true }
+        }
+        if (!row || row.login_status !== 'approved') {
+          await loadMember(uid, true)
+          setSessionCookie(true)
+          setApprovedCookie(false)
+          return { error: null, pending: true }
+        }
+        isAdmin = Boolean(row.is_admin && row.active && row.member_no === 0)
         await loadMember(uid, true)
       }
       setSessionCookie(true)
+      setApprovedCookie(true)
       return { error: null, isAdmin }
     },
     [loadMember],
@@ -140,6 +157,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     loadedUserId.current = null
     if (supabaseReady) await supabase().auth.signOut()
     setSessionCookie(false)
+    setApprovedCookie(false)
     setMember(null)
     setSession(null)
     setMemberError(null)
