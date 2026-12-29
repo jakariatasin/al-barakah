@@ -11,6 +11,8 @@ export type Member = {
   joined_on: string
   dues_start_on: string
   must_change_password: boolean
+  login_status: 'none' | 'pending' | 'approved' | 'rejected'
+  login_requested_at?: string | null
   created_at: string
   updated_at?: string
 }

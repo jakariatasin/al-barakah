@@ -79,7 +79,7 @@ export function MembersTab({ data, reload }: { data: AdminData; reload: () => Pr
       setNote({ tone: 'error', text: 'সঠিক ১১ ডিজিটের মোবাইল নম্বর দিন (যেমন 01712345678)।' })
       return
     }
-    if (!editing || password) {
+    if (password) {
       const issue = passwordIssue(password)
       if (issue) {
         setNote({ tone: 'error', text: issue })
@@ -109,11 +109,36 @@ export function MembersTab({ data, reload }: { data: AdminData; reload: () => Pr
         tone: 'success',
         text: editing
           ? `${payload.name} — তথ্য হালনাগাদ হয়েছে।`
-          : `${payload.name} — সদস্য ও লগইন অ্যাকাউন্ট তৈরি হয়েছে।`,
+          : `${payload.name} — সদস্য যোগ হয়েছে। তিনি নিজের নম্বর দিয়ে সাইন আপ করবেন।`,
       })
       setOpen(false)
       setEditing(null)
       await reload()
+    } catch {
+      setNote({ tone: 'error', text: 'সার্ভারের সঙ্গে সংযোগ ব্যর্থ হয়েছে।' })
+    }
+    setBusy(false)
+  }
+
+  async function unlinkLogin(member: Member) {
+    if (!window.confirm(`${member.name} — লগইন খুলে দেবেন? তিনি আবার সাইন আপ করতে পারবেন।`)) return
+    setBusy(true)
+    try {
+      const token = await accessToken()
+      const res = await fetch('/api/admin/signups', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+        body: JSON.stringify({ member_id: member.id, unlink: true }),
+      })
+      const reply = (await res.json()) as ApiReply
+      if (!res.ok) setNote({ tone: 'error', text: reply.error || 'লগইন খোলা যায়নি।' })
+      else {
+        setNote({ tone: 'success', text: `${member.name} — লগইন খোলা হয়েছে।` })
+        await reload()
+      }
     } catch {
       setNote({ tone: 'error', text: 'সার্ভারের সঙ্গে সংযোগ ব্যর্থ হয়েছে।' })
     }
@@ -200,6 +225,16 @@ export function MembersTab({ data, reload }: { data: AdminData; reload: () => Pr
                   <td>{m.active ? <Badge tone="green">সক্রিয়</Badge> : <Badge tone="red">নিষ্ক্রিয়</Badge>}</td>
                   <td className="right">
                     <button type="button" className="btn btn-outline btn-xs" onClick={() => openEdit(m)}>সম্পাদনা</button>
+                    {m.auth_id && m.member_no !== 0 ? (
+                      <button
+                        type="button"
+                        className="btn btn-ghost btn-xs"
+                        disabled={busy}
+                        onClick={() => void unlinkLogin(m)}
+                      >
+                        লগইন খুলুন
+                      </button>
+                    ) : null}
                     <button type="button" className="btn btn-ghost btn-xs" disabled={busy} onClick={() => void toggleActive(m)}>
                       {m.active ? 'নিষ্ক্রিয়' : 'সক্রিয়'}
                     </button>
@@ -210,7 +245,7 @@ export function MembersTab({ data, reload }: { data: AdminData; reload: () => Pr
           </Table>
         )}
         <p className="table-note">
-          সদস্য যোগ করলে সাথে সাথে লগইন অ্যাকাউন্ট তৈরি হয় (মোবাইল নম্বর + পাসওয়ার্ড)।
+          সদস্য যোগ করার পর তিনি নিজের মোবাইল নম্বর দিয়ে সাইন আপ করবেন; অ্যাডমিন অনুমোদন করলে লগইন চালু হয়।
           পুরোনো সদস্যদের বকেয়া ডিফল্টভাবে ২০২৬ জানুয়ারি থেকে গণনা হয়। নতুন সদস্যের বকেয়া তাঁর যোগদানের মাস থেকে শুরু হয় — সম্পাদনা করে বদলানো যায়।
         </p>
       </Card>
@@ -273,7 +308,7 @@ export function MembersTab({ data, reload }: { data: AdminData; reload: () => Pr
 
           <Field
             label={editing ? 'নতুন পাসওয়ার্ড' : 'পাসওয়ার্ড'}
-            required={!editing}
+            required={false}
             hint={
               editing
                 ? editing.auth_id
@@ -286,8 +321,7 @@ export function MembersTab({ data, reload }: { data: AdminData; reload: () => Pr
               name="password"
               type="password"
               autoComplete="new-password"
-              minLength={editing ? 0 : MIN_PASSWORD_LENGTH}
-              required={!editing}
+              minLength={0}
               placeholder={
                 editing
                   ? editing.auth_id
@@ -299,10 +333,12 @@ export function MembersTab({ data, reload }: { data: AdminData; reload: () => Pr
           </Field>
 
           <div className="actions" style={{ gap: 20 }}>
-            <label className="check">
-              <input type="checkbox" name="is_admin" defaultChecked={editing?.is_admin ?? false} />
-              অ্যাডমিন অনুমতি দিন
-            </label>
+            {editing?.member_no === 0 ? (
+              <label className="check">
+                <input type="checkbox" name="is_admin" defaultChecked disabled />
+                অ্যাডমিন (শুধু সদস্য নং ০)
+              </label>
+            ) : null}
             <label className="check">
               <input type="checkbox" name="active" defaultChecked={editing?.active ?? true} />
               সক্রিয় সদস্য

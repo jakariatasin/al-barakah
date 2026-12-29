@@ -91,6 +91,10 @@ export default function DashboardPage() {
       router.replace('/login')
       return
     }
+    if (member && (member.login_status !== 'approved' || !member.active)) {
+      router.replace('/pending')
+      return
+    }
     if (member) void load()
   }, [ready, session, member, router, load])
 

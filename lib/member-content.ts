@@ -1,5 +1,5 @@
 import { supabase } from '@/lib/supabase'
-import type { Announcement, DocumentItem, Project, PublicStats } from '@/lib/types'
+import type { Announcement, DocumentItem, Project, PublicStats, Settings } from '@/lib/types'
 import { EMPTY_STATS, type LoadResult } from '@/lib/content'
 
 function fail<T>(data: T, error: { message: string } | null): LoadResult<T> {
@@ -19,6 +19,16 @@ export async function getMemberStats(): Promise<LoadResult<PublicStats>> {
     },
     error: null,
   }
+}
+
+export async function getMemberSettings(): Promise<LoadResult<Settings>> {
+  const { data, error } = await supabase().from('settings').select('key,value').order('key')
+  if (error) return fail({}, error)
+  const out: Settings = {}
+  for (const row of (data ?? []) as { key: string; value: string }[]) {
+    out[row.key] = row.value ?? ''
+  }
+  return { data: out, error: null }
 }
 
 export async function getMemberProjects(limit = 60): Promise<LoadResult<Project[]>> {

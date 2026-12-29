@@ -6,7 +6,8 @@ import { useAuth } from '@/components/auth-provider'
 import { SITE_NAME, SITE_TAGLINE } from '@/lib/constants'
 
 export function SiteFooter() {
-  const { session } = useAuth()
+  const { session, member } = useAuth()
+  const approved = Boolean(session && member?.login_status === 'approved' && member.active)
 
   return (
     <footer className="footer">
@@ -18,17 +19,15 @@ export function SiteFooter() {
             <p>{SITE_TAGLINE}</p>
           </div>
         </div>
-        <nav className="footer-links" aria-label="ফুটার মেনু">
-          <Link href="/about">আমাদের সম্পর্কে</Link>
-          {session ? (
-            <>
-              <Link href="/projects">প্রকল্প</Link>
-              <Link href="/documents">নথিপত্র</Link>
-              <Link href="/notices">ঘোষণা</Link>
-            </>
-          ) : null}
-          <Link href="/contact">যোগাযোগ</Link>
-        </nav>
+        {approved ? (
+          <nav className="footer-links" aria-label="ফুটার মেনু">
+            <Link href="/about">আমাদের সম্পর্কে</Link>
+            <Link href="/projects">প্রকল্প</Link>
+            <Link href="/documents">নথিপত্র</Link>
+            <Link href="/notices">ঘোষণা</Link>
+            <Link href="/contact">যোগাযোগ</Link>
+          </nav>
+        ) : null}
         <p className="footer-note" suppressHydrationWarning>
           © ২০২৬ {SITE_NAME}। সর্বস্বত্ব সংরক্ষিত।
         </p>

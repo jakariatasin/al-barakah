@@ -23,7 +23,11 @@ export function RequireAuth({
     }
     if (memberLoading) return
     if (!member) return
-    if (adminOnly && (!member.is_admin || !member.active)) {
+    if (member.login_status !== 'approved' || !member.active) {
+      router.replace('/pending')
+      return
+    }
+    if (adminOnly && (!member.is_admin || member.member_no !== 0)) {
       router.replace('/dashboard')
     }
   }, [ready, session, member, memberLoading, adminOnly, router])
@@ -36,7 +40,11 @@ export function RequireAuth({
     return <Loading label="সদস্য তথ্য যাচাই হচ্ছে…" />
   }
 
-  if (adminOnly && (!member.is_admin || !member.active)) {
+  if (member.login_status !== 'approved' || !member.active) {
+    return <Loading label="অনুমোদনের অপেক্ষা…" />
+  }
+
+  if (adminOnly && (!member.is_admin || member.member_no !== 0)) {
     return <Loading label="সদস্য প্যানেলে পাঠানো হচ্ছে…" />
   }
 

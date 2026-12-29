@@ -9,11 +9,6 @@ import { SITE_NAME, SITE_TAGLINE } from '@/lib/constants'
 import { Menu, X } from 'lucide-react'
 import { Icon } from '@/components/icon'
 
-const PUBLIC_NAV = [
-  { href: '/about', label: 'আমাদের সম্পর্কে' },
-  { href: '/contact', label: 'যোগাযোগ' },
-]
-
 const MEMBER_NAV = [
   { href: '/about', label: 'আমাদের সম্পর্কে' },
   { href: '/projects', label: 'প্রকল্প' },
@@ -27,7 +22,8 @@ export function SiteHeader() {
   const router = useRouter()
   const { session, member, signOut } = useAuth()
   const [open, setOpen] = useState(false)
-  const nav = session ? MEMBER_NAV : PUBLIC_NAV
+  const approved = Boolean(session && member?.login_status === 'approved' && member.active)
+  const isAdmin = Boolean(approved && member?.is_admin && member.member_no === 0)
 
   useEffect(() => {
     setOpen(false)
@@ -35,6 +31,28 @@ export function SiteHeader() {
 
   const isActive = (href: string) =>
     href === '/' ? pathname === '/' : pathname.startsWith(href)
+
+  if (!approved) {
+    return (
+      <header className="topbar">
+        <div className="container navwrap">
+          <Link href="/login" className="brand" aria-label={SITE_NAME}>
+            <Image
+              src="/albarakahwelfare.png"
+              alt="আল-বারাকাহ ওয়েলফেয়ার অ্যাসোসিয়েশনের লোগো"
+              width={50}
+              height={50}
+              priority
+            />
+            <span className="brandname">
+              {SITE_NAME}
+              <small>{SITE_TAGLINE}</small>
+            </span>
+          </Link>
+        </div>
+      </header>
+    )
+  }
 
   return (
     <header className="topbar">
@@ -65,7 +83,7 @@ export function SiteHeader() {
 
         <div className={open ? 'navtools open' : 'navtools'}>
           <nav className="nav" aria-label="প্রধান মেনু">
-            {nav.map((item) => (
+            {MEMBER_NAV.map((item) => (
               <Link
                 key={item.href}
                 href={item.href}
@@ -75,23 +93,22 @@ export function SiteHeader() {
               </Link>
             ))}
           </nav>
-          {session ? (
-            <div className="nav-actions">
-              <Link href={member?.is_admin && member.active ? '/admin' : '/dashboard'} className="btn btn-outline btn-sm">
-                {member?.is_admin && member.active ? 'অ্যাডমিন প্যানেল' : 'আমার প্যানেল'}
-              </Link>
-              <button
-                type="button"
-                className="btn btn-ghost btn-sm"
-                onClick={async () => {
-                  await signOut()
-                  router.push('/')
-                }}
-              >
-                লগআউট
-              </button>
-            </div>
-          ) : null}
+          <div className="nav-actions">
+            <Link href="/dashboard" className="btn btn-outline btn-sm">আমার প্যানেল</Link>
+            {isAdmin ? (
+              <Link href="/admin" className="btn btn-outline btn-sm">অ্যাডমিন প্যানেল</Link>
+            ) : null}
+            <button
+              type="button"
+              className="btn btn-ghost btn-sm"
+              onClick={async () => {
+                await signOut()
+                router.push('/login')
+              }}
+            >
+              লগআউট
+            </button>
+          </div>
         </div>
       </div>
     </header>

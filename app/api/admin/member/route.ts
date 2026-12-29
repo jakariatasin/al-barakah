@@ -3,6 +3,7 @@ import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 import { z } from 'zod'
 import { CONTACT_EMAIL_DOMAIN } from '@/lib/constants'
 import { passwordIssue } from '@/lib/password'
+import { normalizeBdPhone } from '@/lib/phone'
 
 export const dynamic = 'force-dynamic'
 
@@ -17,7 +18,7 @@ const createSchema = z.object({
   name: z.string().trim().min(2).max(100),
   phone: z.string(),
   rate: z.union([z.literal(1000), z.literal(2000)]),
-  password: z.string(),
+  password: z.string().optional(),
   is_admin: z.boolean(),
   active: z.boolean().optional(),
   address: z.string().trim().max(200).optional(),
@@ -93,12 +94,20 @@ async function guard(req: NextRequest): Promise<Guard> {
   if (!me?.is_admin || !me.active) {
     return { error: NextResponse.json({ error: 'এই কাজের অনুমতি নেই।' }, { status: 403 }) }
   }
+  const { data: full } = await db
+    .from('members')
+    .select('login_status,member_no')
+    .eq('id', me.id)
+    .maybeSingle()
+  if (full?.login_status !== 'approved' || full.member_no !== 0) {
+    return { error: NextResponse.json({ error: 'এই কাজের অনুমতি নেই।' }, { status: 403 }) }
+  }
 
   return { db, me, userId: userData.user.id }
 }
 
 function digits(value: unknown): string {
-  return String(value ?? '').replace(/[^0-9]/g, '')
+  return normalizeBdPhone(String(value ?? '')) ?? String(value ?? '').replace(/[^0-9]/g, '')
 }
 
 function authEmail(phone: string): string {
@@ -195,14 +204,16 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'সদস্যের তথ্য সঠিক নয়। সব ঘর যাচাই করুন।' }, { status: 400 })
   }
 
-  const { member_no: memberNo, name, rate, password, is_admin: isAdmin } = parsed.data
+  const { member_no: memberNo, name, rate, password } = parsed.data
   const phone = parsed.data.phone
   const address = parsed.data.address ?? ''
   if (!phoneSchema.safeParse(phone).success) {
     return NextResponse.json({ error: 'সঠিক ১১ ডিজিটের মোবাইল নম্বর দিন (যেমন 01712345678)।' }, { status: 400 })
   }
-  const pwIssue = passwordIssue(password)
-  if (pwIssue) return NextResponse.json({ error: pwIssue }, { status: 400 })
+  if (password) {
+    const pwIssue = passwordIssue(password)
+    if (pwIssue) return NextResponse.json({ error: pwIssue }, { status: 400 })
+  }
 
   const dup = await findDuplicate(db, memberNo, phone)
   if (dup.error) return NextResponse.json({ error: 'ডুপ্লিকেট যাচাই করা যায়নি।' }, { status: 500 })
@@ -220,18 +231,6 @@ export async function POST(req: NextRequest) {
   const joinedOn = parsed.data.joined_on ?? dhakaTodayISO()
   const duesStart = monthStart(parsed.data.dues_start_on ?? joinedOn)
 
-  const { data: created, error: createError } = await db.auth.admin.createUser({
-    email: authEmail(phone),
-    password,
-    email_confirm: true,
-  })
-  if (createError || !created.user) {
-    return NextResponse.json(
-      { error: friendlyAuthError(createError?.message ?? 'লগইন অ্যাকাউন্ট তৈরি হয়নি।') },
-      { status: 400 },
-    )
-  }
-
   const { data: row, error: insertError } = await db
     .from('members')
     .insert({
@@ -239,24 +238,23 @@ export async function POST(req: NextRequest) {
       name,
       phone,
       rate,
-      is_admin: isAdmin,
+      is_admin: false,
       active: true,
       address: address || null,
-      auth_id: created.user.id,
       joined_on: joinedOn,
       dues_start_on: duesStart,
-      must_change_password: true,
+      must_change_password: false,
+      login_status: 'none',
     })
     .select()
     .single()
 
   if (insertError) {
-    await db.auth.admin.deleteUser(created.user.id)
     return NextResponse.json({ error: insertError.message }, { status: 400 })
   }
 
   const auditError = await audit(db, userId, me, 'INSERT', row.id, {
-    name, phone, rate, is_admin: isAdmin, joined_on: joinedOn, dues_start_on: duesStart,
+    name, phone, rate, is_admin: false, joined_on: joinedOn, dues_start_on: duesStart,
   })
   if (auditError) {
     return NextResponse.json({
@@ -353,33 +351,17 @@ export async function PATCH(req: NextRequest) {
     }
   }
 
-  let authId: string | null = current.auth_id
-  let createdAuthId: string | null = null
+  const authId: string | null = current.auth_id
+  const createdAuthId: string | null = null
   const previousEmail = current.phone ? authEmail(current.phone) : null
   let emailChanged = false
   let passwordChanged = false
 
   if (!authId && body.password) {
-    if (!phoneSchema.safeParse(next.phone).success) {
-      return NextResponse.json(
-        { error: 'লগইন অ্যাকাউন্ট তৈরির আগে সঠিক মোবাইল নম্বর দিন।' },
-        { status: 400 },
-      )
-    }
-    const { data: created, error: createError } = await db.auth.admin.createUser({
-      email: authEmail(next.phone as string),
-      password: body.password,
-      email_confirm: true,
-    })
-    if (createError || !created.user) {
-      return NextResponse.json(
-        { error: friendlyAuthError(createError?.message ?? 'লগইন অ্যাকাউন্ট তৈরি হয়নি।') },
-        { status: 400 },
-      )
-    }
-    authId = created.user.id
-    createdAuthId = created.user.id
-    passwordChanged = true
+    return NextResponse.json(
+      { error: 'এই সদস্য এখনো সাইন আপ করেননি। পাসওয়ার্ড রিসেটের আগে তাঁকে সাইন আপ করতে হবে।' },
+      { status: 400 },
+    )
   } else if (authId) {
     const changes: { password?: string; email?: string; email_confirm?: boolean } = {}
     if (body.password) {
