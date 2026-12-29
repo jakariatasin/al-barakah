@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { Badge, Card, Empty, Notice } from '@/components/ui'
+import { BrandLoader } from '@/components/brand-loader'
 import { RequireAuth } from '@/components/require-auth'
 import { getMemberProjects } from '@/lib/member-content'
 import { PROJECT_STATUS } from '@/lib/labels'
@@ -42,7 +43,7 @@ function ProjectsBody() {
       </div>
 
       {!ready ? (
-        <p className="muted">প্রকল্প আনা হচ্ছে…</p>
+        <BrandLoader size="md" label="প্রকল্প আনা হচ্ছে…" />
       ) : error ? (
         <Notice tone="warn" title="প্রকল্প আনা যায়নি">একটু পরে আবার চেষ্টা করুন।</Notice>
       ) : projects.length === 0 ? (

@@ -6,6 +6,7 @@ import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { useAuth } from '@/components/auth-provider'
 import { AuthWait } from '@/components/auth-wait'
+import { BusyLabel } from '@/components/brand-loader'
 import { Field, Notice } from '@/components/ui'
 import { SITE_NAME, SITE_TAGLINE } from '@/lib/constants'
 import { supabaseReady } from '@/lib/supabase'
@@ -121,7 +122,7 @@ export default function LoginPage() {
           {busy && <AuthWait label="প্রবেশ করা হচ্ছে…" />}
           {error && <Notice tone="error">{error}</Notice>}
           <button type="submit" className="btn btn-primary btn-block" disabled={busy || !supabaseReady}>
-            {busy ? 'প্রবেশ করা হচ্ছে…' : 'লগইন করুন'}
+            <BusyLabel busy={busy} idle="লগইন করুন" pending="প্রবেশ করা হচ্ছে…" />
           </button>
         </form>
 

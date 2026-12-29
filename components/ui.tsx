@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { X } from 'lucide-react'
 import { Icon } from '@/components/icon'
+import { BrandLoader } from '@/components/brand-loader'
 
 export function cls(...names: (string | false | null | undefined)[]): string {
   return names.filter(Boolean).join(' ')
@@ -228,12 +229,7 @@ export function Modal({
 }
 
 export function Loading({ label = 'লোড হচ্ছে…' }: { label?: string }) {
-  return (
-    <div className="loading" role="status">
-      <span className="spinner" aria-hidden />
-      <span>{label}</span>
-    </div>
-  )
+  return <BrandLoader size="lg" label={label} />
 }
 
 export function Progress({ value, max, tone = 'green' }: { value: number; max: number; tone?: Tone }) {

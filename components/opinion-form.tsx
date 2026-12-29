@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { BrandLoader, BusyLabel } from '@/components/brand-loader'
 import { Field, Notice } from '@/components/ui'
 import { useAuth } from '@/components/auth-provider'
 import { accessToken } from '@/lib/supabase'
@@ -115,17 +116,18 @@ export function OpinionForm({ member, onSent }: { member?: MemberLike | null; on
       <Field label="আপনার বার্তা" required>
         <textarea name="body" required rows={4} maxLength={2000} placeholder="মতামত, পরামর্শ বা প্রশ্ন লিখুন…" />
       </Field>
-      <Field
-        label={challenge ? `যাচাই: ${challenge.a} + ${challenge.b} = ?` : 'যাচাই প্রশ্ন লোড হচ্ছে…'}
-        required
-      >
-        <input name="challenge_answer" type="number" inputMode="numeric" required disabled={!challenge} />
-      </Field>
+      {!challenge ? (
+        <BrandLoader size="md" label="যাচাই প্রশ্ন লোড হচ্ছে…" />
+      ) : (
+        <Field label={`যাচাই: ${challenge.a} + ${challenge.b} = ?`} required>
+          <input name="challenge_answer" type="number" inputMode="numeric" required />
+        </Field>
+      )}
       <input type="text" name="website" tabIndex={-1} autoComplete="off" className="honeypot" aria-hidden />
       {error && <Notice tone="error">{error}</Notice>}
       <div className="form-actions">
         <button type="submit" className="btn btn-primary" disabled={busy || !challenge}>
-          {busy ? 'পাঠানো হচ্ছে…' : 'বার্তা পাঠান'}
+          <BusyLabel busy={busy} idle="বার্তা পাঠান" pending="পাঠানো হচ্ছে…" />
         </button>
       </div>
     </form>

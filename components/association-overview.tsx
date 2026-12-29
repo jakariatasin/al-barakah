@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
+import { BrandLoader } from '@/components/brand-loader'
 import { Badge, Card, Empty, Notice, SectionHead, Stat } from '@/components/ui'
 import { PROJECT_STATUS } from '@/lib/labels'
 import { getMemberNotices, getMemberProjects, getMemberStats } from '@/lib/member-content'
@@ -60,7 +61,7 @@ export function AssociationOverview() {
     }
   }, [])
 
-  if (!ready) return <p className="muted">সমিতির তথ্য আনা হচ্ছে…</p>
+  if (!ready) return <BrandLoader size="md" label="সমিতির তথ্য আনা হচ্ছে…" />
 
   return (
     <div className="stack">

@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { Badge, Card, Empty, Notice } from '@/components/ui'
+import { BrandLoader } from '@/components/brand-loader'
 import { RequireAuth } from '@/components/require-auth'
 import { getMemberDocuments } from '@/lib/member-content'
 import { timestampDateLabel } from '@/lib/format'
@@ -52,7 +53,7 @@ function DocumentsBody() {
       </div>
 
       {!ready ? (
-        <p className="muted">নথি আনা হচ্ছে…</p>
+        <BrandLoader size="md" label="নথি আনা হচ্ছে…" />
       ) : error ? (
         <Notice tone="warn" title="নথি আনা যায়নি">একটু পরে আবার চেষ্টা করুন।</Notice>
       ) : documents.length === 0 ? (

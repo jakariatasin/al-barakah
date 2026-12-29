@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { Empty, Notice } from '@/components/ui'
+import { BrandLoader } from '@/components/brand-loader'
 import { RequireAuth } from '@/components/require-auth'
 import { getMemberNotices } from '@/lib/member-content'
 import { timestampDateLabel } from '@/lib/format'
@@ -43,7 +44,7 @@ function NoticesBody() {
       </div>
 
       {!ready ? (
-        <p className="muted">ঘোষণা আনা হচ্ছে…</p>
+        <BrandLoader size="md" label="ঘোষণা আনা হচ্ছে…" />
       ) : error ? (
         <Notice tone="warn" title="ঘোষণা আনা যায়নি">একটু পরে আবার চেষ্টা করুন।</Notice>
       ) : notices.length === 0 ? (

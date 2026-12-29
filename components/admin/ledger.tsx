@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { BusyLabel } from '@/components/brand-loader'
 import { Badge, Card, Empty, Field, Notice, Stat, Table } from '@/components/ui'
 import type { AdminData } from '@/lib/admin-data'
 import { dateLabel, dateShort, num, tk, todayISO } from '@/lib/format'
@@ -102,7 +103,7 @@ export function LedgerTab({ data, reload }: { data: AdminData; reload: () => Pro
             </Field>
             <div className="form-actions">
               <button type="submit" className="btn btn-primary" disabled={busy}>
-                {busy ? 'সংরক্ষণ হচ্ছে…' : 'এন্ট্রি সংরক্ষণ করুন'}
+                <BusyLabel busy={busy} idle="এন্ট্রি সংরক্ষণ করুন" pending="সংরক্ষণ হচ্ছে…" />
               </button>
             </div>
           </form>

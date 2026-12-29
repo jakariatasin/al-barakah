@@ -4,7 +4,8 @@ import { useCallback, useEffect, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useAuth } from '@/components/auth-provider'
-import { Badge, Loading, Notice, Tabs } from '@/components/ui'
+import { BrandLoader } from '@/components/brand-loader'
+import { Loading, Notice, Tabs } from '@/components/ui'
 import { loadAdminData, type AdminData } from '@/lib/admin-data'
 import { OverviewTab } from '@/components/admin/overview'
 import { DepositsTab } from '@/components/admin/deposits'
@@ -138,7 +139,7 @@ export default function AdminPage() {
           </p>
         </div>
         <div className="actions">
-          {loading && <Badge tone="blue">হালনাগাদ হচ্ছে…</Badge>}
+          {loading && <BrandLoader size="sm" label="হালনাগাদ হচ্ছে…" />}
           <Link href="/dashboard" className="btn btn-outline btn-sm">আমার প্যানেল</Link>
           <Link href="/" className="btn btn-ghost btn-sm">ওয়েবসাইট</Link>
           <button

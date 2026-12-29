@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useAuth } from '@/components/auth-provider'
+import { BusyLabel } from '@/components/brand-loader'
 import { OpinionForm } from '@/components/opinion-form'
 import { AssociationOverview } from '@/components/association-overview'
 import {
@@ -249,7 +250,7 @@ export default function DashboardPage() {
               <input name="confirm" type="password" autoComplete="new-password" minLength={MIN_PASSWORD_LENGTH} required />
             </Field>
             <button type="submit" className="btn btn-primary btn-block" disabled={busy}>
-              {busy ? 'সংরক্ষণ হচ্ছে…' : 'পাসওয়ার্ড বদলান'}
+              <BusyLabel busy={busy} idle="পাসওয়ার্ড বদলান" pending="সংরক্ষণ হচ্ছে…" />
             </button>
           </form>
         </div>
@@ -353,7 +354,7 @@ export default function DashboardPage() {
             </div>
             <div className="form-actions">
               <button type="submit" className="btn btn-primary" disabled={busy}>
-                {busy ? 'সংরক্ষণ হচ্ছে…' : 'পাসওয়ার্ড বদলান'}
+                <BusyLabel busy={busy} idle="পাসওয়ার্ড বদলান" pending="সংরক্ষণ হচ্ছে…" />
               </button>
             </div>
           </form>
@@ -422,7 +423,7 @@ export default function DashboardPage() {
               </div>
               <div className="form-actions">
                 <button type="submit" className="btn btn-primary" disabled={busy}>
-                  {busy ? 'পাঠানো হচ্ছে…' : 'আবেদন জমা দিন'}
+                  <BusyLabel busy={busy} idle="আবেদন জমা দিন" pending="পাঠানো হচ্ছে…" />
                 </button>
                 <span className="small muted">অ্যাডমিন অনুমোদনের পর কিস্তি নির্ধারণ করা হবে।</span>
               </div>
