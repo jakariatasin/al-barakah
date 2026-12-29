@@ -4,6 +4,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import type { Session } from '@supabase/supabase-js'
 import { supabase, supabaseReady } from '@/lib/supabase'
 import { CONTACT_EMAIL_DOMAIN } from '@/lib/constants'
+import { setSessionCookie } from '@/lib/session-cookie'
 import type { Member } from '@/lib/types'
 
 type SignInResult = { error: string | null; isAdmin?: boolean }
@@ -69,6 +70,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setSession(next)
       setReady(true)
       const nextId = next?.user.id ?? null
+      setSessionCookie(Boolean(nextId))
       if (event === 'SIGNED_OUT' || !nextId) {
         loadedUserId.current = null
         setMember(null)
@@ -127,6 +129,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         isAdmin = Boolean(row?.is_admin && row.active)
         await loadMember(uid, true)
       }
+      setSessionCookie(true)
       return { error: null, isAdmin }
     },
     [loadMember],
@@ -136,6 +139,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     requestSeq.current += 1
     loadedUserId.current = null
     if (supabaseReady) await supabase().auth.signOut()
+    setSessionCookie(false)
     setMember(null)
     setSession(null)
     setMemberError(null)

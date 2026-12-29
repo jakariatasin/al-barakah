@@ -2,8 +2,8 @@ import type { Metadata } from 'next'
 import Image from 'next/image'
 import Link from 'next/link'
 import { Card, SectionHead, Stat } from '@/components/ui'
-import { getSettings, getStats } from '@/lib/content'
-import { bn, num, tk } from '@/lib/format'
+import { getSettings } from '@/lib/content'
+import { bn } from '@/lib/format'
 import { ANNUAL_MULTIPLIER, SITE_MOTTO, SITE_NAME, START_YEAR } from '@/lib/constants'
 
 export const revalidate = 60
@@ -34,8 +34,7 @@ const RULES = [
 ]
 
 export default async function AboutPage() {
-  const [stats, settings] = await Promise.all([getStats(), getSettings()])
-  const statsUnavailable = Boolean(stats.error)
+  const settings = await getSettings()
 
   return (
     <div className="page page-narrow">
@@ -69,9 +68,6 @@ export default async function AboutPage() {
 
       <section className="grid-4">
         <Stat label="প্রতিষ্ঠা" value={bn(START_YEAR)} hint="যাত্রা শুরু" tone="navy" />
-        <Stat label="সদস্য" value={statsUnavailable ? '—' : `${num(stats.data.members)} জন`} hint={statsUnavailable ? 'এখন আনা যায়নি' : 'সক্রিয়'} tone="green" />
-        <Stat label="মোট সঞ্চয়" value={statsUnavailable ? '—' : tk(stats.data.savings)} hint={statsUnavailable ? 'এখন আনা যায়নি' : 'সংগৃহীত'} tone="blue" />
-        <Stat label="প্রকল্প" value={statsUnavailable ? '—' : `${num(stats.data.projects)}টি`} hint={statsUnavailable ? 'এখন আনা যায়নি' : 'প্রকাশিত'} tone="amber" />
       </section>
 
       <section className="section">
@@ -124,7 +120,6 @@ export default async function AboutPage() {
         </dl>
         <div className="actions" style={{ marginTop: 16 }}>
           <Link href="/contact" className="btn btn-primary">বার্তা পাঠান</Link>
-          <Link href="/documents" className="btn btn-outline">নথিপত্র দেখুন</Link>
         </div>
       </Card>
     </div>

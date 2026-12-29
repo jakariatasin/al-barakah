@@ -21,6 +21,17 @@ const nextConfig: NextConfig = {
   images: {
     formats: ['image/avif', 'image/webp'],
   },
+  async redirects() {
+    return [
+      { source: '/join', destination: '/', permanent: false },
+      { source: '/apply', destination: '/', permanent: false },
+      { source: '/membership', destination: '/', permanent: false },
+      { source: '/register', destination: '/', permanent: false },
+      { source: '/become-member', destination: '/', permanent: false },
+      { source: '/member-apply', destination: '/', permanent: false },
+      { source: '/membership-application', destination: '/', permanent: false },
+    ]
+  },
   async headers() {
     return [
       {

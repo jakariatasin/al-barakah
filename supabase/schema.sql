@@ -7,6 +7,7 @@
 --   001_finance_aggregates.sql
 --   002_security_access.sql
 --   003_investments_audit.sql
+--   004_admin_summaries_and_member_access.sql
 -- ইতিমধ্যে চালু ডেটাবেজে শুধু মাইগ্রেশনগুলো চালান; এই schema.sql আবার চালানোর
 -- দরকার নেই। বিস্তারিত README.md-এ।
 -- ============================================================================

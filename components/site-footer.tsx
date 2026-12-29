@@ -1,8 +1,13 @@
+'use client'
+
 import Image from 'next/image'
 import Link from 'next/link'
+import { useAuth } from '@/components/auth-provider'
 import { SITE_NAME, SITE_TAGLINE } from '@/lib/constants'
 
 export function SiteFooter() {
+  const { session } = useAuth()
+
   return (
     <footer className="footer">
       <div className="container footer-inner">
@@ -15,11 +20,14 @@ export function SiteFooter() {
         </div>
         <nav className="footer-links" aria-label="ফুটার মেনু">
           <Link href="/about">আমাদের সম্পর্কে</Link>
-          <Link href="/projects">প্রকল্প</Link>
-          <Link href="/documents">নথিপত্র</Link>
-          <Link href="/notices">ঘোষণা</Link>
+          {session ? (
+            <>
+              <Link href="/projects">প্রকল্প</Link>
+              <Link href="/documents">নথিপত্র</Link>
+              <Link href="/notices">ঘোষণা</Link>
+            </>
+          ) : null}
           <Link href="/contact">যোগাযোগ</Link>
-          <Link href="/login">সদস্য লগইন</Link>
         </nav>
         <p className="footer-note" suppressHydrationWarning>
           © ২০২৬ {SITE_NAME}। সর্বস্বত্ব সংরক্ষিত।

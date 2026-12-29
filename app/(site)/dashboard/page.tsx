@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useAuth } from '@/components/auth-provider'
 import { OpinionForm } from '@/components/opinion-form'
+import { AssociationOverview } from '@/components/association-overview'
 import {
   Badge, Card, Empty, Field, Loading, Notice, Progress, Stat, Table,
 } from '@/components/ui'
@@ -29,7 +30,7 @@ type DashboardData = {
   total: number
 }
 
-type DashboardTab = 'dashboard' | 'opinion' | 'password' | 'messages' | 'notices' | 'investment' | 'opinion-replies'
+type DashboardTab = 'dashboard' | 'association' | 'opinion' | 'password' | 'messages' | 'notices' | 'investment' | 'opinion-replies'
 
 export default function DashboardPage() {
   const { ready, session, member, memberLoading, signOut, reloadMember } = useAuth()
@@ -301,6 +302,9 @@ export default function DashboardPage() {
         <button type="button" role="tab" aria-selected={activeTab === 'dashboard'} className={activeTab === 'dashboard' ? 'tab active' : 'tab'} onClick={() => setActiveTab('dashboard')}>
           ড্যাশবোর্ড
         </button>
+        <button type="button" role="tab" aria-selected={activeTab === 'association'} className={activeTab === 'association' ? 'tab active' : 'tab'} onClick={() => setActiveTab('association')}>
+          সমিতির তথ্য
+        </button>
         <button type="button" role="tab" aria-selected={activeTab === 'opinion'} className={activeTab === 'opinion' ? 'tab active' : 'tab'} onClick={() => setActiveTab('opinion')}>
           মতামত বা প্রশ্ন পাঠান
         </button>
@@ -320,6 +324,8 @@ export default function DashboardPage() {
           আমার মতামত ও উত্তর
         </button>
       </div>
+
+      {activeTab === 'association' && <AssociationOverview />}
 
       {activeTab === 'opinion' && (
         <Card title="মতামত বা প্রশ্ন পাঠান" subtitle="আপনার বার্তা অ্যাডমিনের কাছে যাবে">

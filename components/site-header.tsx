@@ -9,8 +9,12 @@ import { SITE_NAME, SITE_TAGLINE } from '@/lib/constants'
 import { Menu, X } from 'lucide-react'
 import { Icon } from '@/components/icon'
 
-const NAV = [
-  { href: '/', label: 'হোম' },
+const PUBLIC_NAV = [
+  { href: '/about', label: 'আমাদের সম্পর্কে' },
+  { href: '/contact', label: 'যোগাযোগ' },
+]
+
+const MEMBER_NAV = [
   { href: '/about', label: 'আমাদের সম্পর্কে' },
   { href: '/projects', label: 'প্রকল্প' },
   { href: '/documents', label: 'নথিপত্র' },
@@ -23,6 +27,7 @@ export function SiteHeader() {
   const router = useRouter()
   const { session, member, signOut } = useAuth()
   const [open, setOpen] = useState(false)
+  const nav = session ? MEMBER_NAV : PUBLIC_NAV
 
   useEffect(() => {
     setOpen(false)
@@ -60,7 +65,7 @@ export function SiteHeader() {
 
         <div className={open ? 'navtools open' : 'navtools'}>
           <nav className="nav" aria-label="প্রধান মেনু">
-            {NAV.map((item) => (
+            {nav.map((item) => (
               <Link
                 key={item.href}
                 href={item.href}
@@ -70,30 +75,23 @@ export function SiteHeader() {
               </Link>
             ))}
           </nav>
-          <div className="nav-actions">
-            {session ? (
-              <>
-                <Link href={member?.is_admin && member.active ? '/admin' : '/dashboard'} className="btn btn-outline btn-sm">
-                  {member?.is_admin && member.active ? 'অ্যাডমিন প্যানেল' : 'আমার প্যানেল'}
-                </Link>
-                <button
-                  type="button"
-                  className="btn btn-ghost btn-sm"
-                  onClick={async () => {
-                    await signOut()
-                    router.push('/')
-                  }}
-                >
-                  লগআউট
-                </button>
-              </>
-            ) : (
-              <>
-                <Link href="/login" className="btn btn-outline btn-sm">সদস্য লগইন</Link>
-                <Link href="/admin/login" className="btn btn-primary btn-sm">অ্যাডমিন</Link>
-              </>
-            )}
-          </div>
+          {session ? (
+            <div className="nav-actions">
+              <Link href={member?.is_admin && member.active ? '/admin' : '/dashboard'} className="btn btn-outline btn-sm">
+                {member?.is_admin && member.active ? 'অ্যাডমিন প্যানেল' : 'আমার প্যানেল'}
+              </Link>
+              <button
+                type="button"
+                className="btn btn-ghost btn-sm"
+                onClick={async () => {
+                  await signOut()
+                  router.push('/')
+                }}
+              >
+                লগআউট
+              </button>
+            </div>
+          ) : null}
         </div>
       </div>
     </header>
