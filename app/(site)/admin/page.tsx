@@ -15,6 +15,7 @@ import { AnnouncementsTab, DocumentsTab, ProjectsTab } from '@/components/admin/
 import { OpinionsTab } from '@/components/admin/opinions'
 import { ReportsTab } from '@/components/admin/reports'
 import { AuditTab, SettingsTab } from '@/components/admin/system'
+import { AssociationOverview } from '@/components/association-overview'
 import { bn, num } from '@/lib/format'
 
 export default function AdminPage() {
@@ -106,6 +107,7 @@ export default function AdminPage() {
 
   const tabs = [
     { id: 'overview', label: 'সারসংক্ষেপ' },
+    { id: 'association', label: 'সমিতির তথ্য' },
     { id: 'deposits', label: 'জমা' },
     { id: 'members', label: 'সদস্য' },
     { id: 'investments', label: 'বিনিয়োগ', badge: pendingInvestments },
@@ -148,6 +150,7 @@ export default function AdminPage() {
       <Tabs tabs={tabs} value={tab} onChange={setTab} />
 
       {tab === 'overview' && <OverviewTab data={data} onTab={setTab} />}
+      {tab === 'association' && <AssociationOverview />}
       {tab === 'deposits' && <DepositsTab data={data} reload={reload} />}
       {tab === 'members' && <MembersTab data={data} reload={reload} />}
       {tab === 'investments' && <InvestmentsTab data={data} reload={reload} />}

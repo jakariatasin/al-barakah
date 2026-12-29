@@ -23,7 +23,7 @@ export default async function ContactPage() {
     <div className="page">
       <div>
         <h1 className="page-title">যোগাযোগ</h1>
-        <p className="page-sub">প্রশ্ন, পরামর্শ বা সদস্য হওয়ার আগ্রহ জানান</p>
+        <p className="page-sub">প্রশ্ন বা পরামর্শ জানান</p>
       </div>
 
       <div className="contact-grid">
