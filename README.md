@@ -2,6 +2,7 @@
 
 Next.js 15 (App Router) + TypeScript + Supabase দিয়ে তৈরি বাংলা ওয়েবসাইট।
 পাবলিক ওয়েবসাইট, সদস্য প্যানেল ও সম্পূর্ণ অ্যাডমিন প্যানেল — সবই একই কোডবেসে।
+বাংলা লেখার মূল ফন্ট **Kalpurush** (`public/fonts/`), SIL Open Font License 1.1।
 
 ---
 

@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from 'next'
 import './globals.css'
+import { kalpurush } from '@/app/fonts'
 import { AuthProvider } from '@/components/auth-provider'
 import { SITE_NAME, SITE_TAGLINE } from '@/lib/constants'
 
@@ -30,8 +31,8 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="bn">
-      <body>
+    <html lang="bn" className={kalpurush.variable}>
+      <body className={kalpurush.className}>
         <AuthProvider>{children}</AuthProvider>
       </body>
     </html>
