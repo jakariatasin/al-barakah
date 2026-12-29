@@ -975,6 +975,123 @@ textarea:disabled {
   to { transform: rotate(360deg); }
 }
 
+.auth-wait {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 16px 12px 8px;
+  text-align: center;
+  animation: auth-wait-in 0.28s ease;
+}
+
+.auth-wait-mark {
+  position: relative;
+  width: 72px;
+  height: 72px;
+}
+
+.auth-wait-mark svg {
+  display: block;
+}
+
+.auth-wait-track,
+.auth-wait-ring {
+  fill: none;
+  stroke-width: 4;
+}
+
+.auth-wait-track {
+  stroke: #d7e6ee;
+}
+
+.auth-wait-ring {
+  stroke: var(--navy);
+  stroke-linecap: round;
+  stroke-dasharray: 48 128;
+  transform-origin: 36px 36px;
+  animation: auth-wait-spin 1.1s linear infinite;
+}
+
+.auth-wait-crescent {
+  fill: var(--green);
+  transform-origin: 36px 36px;
+  animation: auth-wait-pulse 1.6s ease-in-out infinite;
+}
+
+.auth-wait-dots {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -2px;
+  display: flex;
+  justify-content: center;
+  gap: 5px;
+}
+
+.auth-wait-dots i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--gold);
+  animation: auth-wait-dot 1s ease-in-out infinite;
+}
+
+.auth-wait-dots i:nth-child(2) { animation-delay: 0.15s; }
+.auth-wait-dots i:nth-child(3) { animation-delay: 0.3s; }
+
+.auth-wait-label {
+  margin: 0;
+  color: var(--navy);
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.auth-reveal {
+  animation: auth-wait-in 0.32s ease;
+}
+
+@keyframes auth-wait-spin {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes auth-wait-pulse {
+  0%, 100% { opacity: 0.72; transform: scale(0.96); }
+  50% { opacity: 1; transform: scale(1); }
+}
+
+@keyframes auth-wait-dot {
+  0%, 80%, 100% { transform: translateY(0); opacity: 0.45; }
+  40% { transform: translateY(-4px); opacity: 1; }
+}
+
+@keyframes auth-wait-in {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@media (max-width: 460px) {
+  .auth-wait-mark,
+  .auth-wait-mark svg {
+    width: 64px;
+    height: 64px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .auth-wait,
+  .auth-reveal,
+  .auth-wait-ring,
+  .auth-wait-crescent,
+  .auth-wait-dots i {
+    animation: none;
+  }
+
+  .auth-wait-ring {
+    stroke-dasharray: 90 86;
+  }
+}
+
 .page-head {
   display: flex;
   align-items: flex-end;

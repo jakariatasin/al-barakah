@@ -3,6 +3,7 @@
 import Image from 'next/image'
 import Link from 'next/link'
 import { useState } from 'react'
+import { AuthWait } from '@/components/auth-wait'
 import { Field, Notice } from '@/components/ui'
 import { SITE_NAME, SITE_TAGLINE, MIN_PASSWORD_LENGTH } from '@/lib/constants'
 import { bn } from '@/lib/format'
@@ -33,6 +34,7 @@ export default function SignupPage() {
       return
     }
     setChecking(true)
+    const started = Date.now()
     try {
       const res = await fetch('/api/auth/check-phone', {
         method: 'POST',
@@ -40,6 +42,8 @@ export default function SignupPage() {
         body: JSON.stringify({ phone: normalized }),
       })
       const reply = (await res.json()) as CheckReply
+      const wait = Math.max(0, 700 - (Date.now() - started))
+      if (wait) await new Promise((resolve) => setTimeout(resolve, wait))
       if (!reply.eligible) {
         setError(reply.message || reply.error || 'এই নম্বরে সাইন আপ করা যাবে না।')
         return
@@ -136,36 +140,42 @@ export default function SignupPage() {
             />
           </Field>
 
-          <Field label="নাম" hint={unlocked ? 'সদস্য তালিকা থেকে নেওয়া' : 'নম্বর মিললে নাম দেখা যাবে'}>
-            <input name="name" value={name} disabled readOnly placeholder="নম্বর যাচাইয়ের পর নাম আসবে" />
-          </Field>
+          {checking ? (
+            <AuthWait label="নম্বর যাচাই করা হচ্ছে…" />
+          ) : (
+            <div className={unlocked ? 'auth-reveal' : undefined}>
+              <Field label="নাম" hint={unlocked ? 'সদস্য তালিকা থেকে নেওয়া' : 'নম্বর মিললে নাম দেখা যাবে'}>
+                <input name="name" value={name} disabled readOnly placeholder="নম্বর যাচাইয়ের পর নাম আসবে" />
+              </Field>
 
-          <Field label="পাসওয়ার্ড" required hint={`অন্তত ${bn(MIN_PASSWORD_LENGTH)} অক্ষর, অক্ষর ও সংখ্যাসহ`}>
-            <input
-              name="password"
-              type="password"
-              autoComplete="new-password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              disabled={!unlocked}
-              required={unlocked}
-            />
-          </Field>
+              <Field label="পাসওয়ার্ড" required hint={`অন্তত ${bn(MIN_PASSWORD_LENGTH)} অক্ষর, অক্ষর ও সংখ্যাসহ`}>
+                <input
+                  name="password"
+                  type="password"
+                  autoComplete="new-password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  disabled={!unlocked}
+                  required={unlocked}
+                />
+              </Field>
 
-          <Field label="পাসওয়ার্ড আবার লিখুন" required>
-            <input
-              name="confirm"
-              type="password"
-              autoComplete="new-password"
-              value={confirm}
-              onChange={(e) => setConfirm(e.target.value)}
-              disabled={!unlocked}
-              required={unlocked}
-            />
-          </Field>
+              <Field label="পাসওয়ার্ড আবার লিখুন" required>
+                <input
+                  name="confirm"
+                  type="password"
+                  autoComplete="new-password"
+                  value={confirm}
+                  onChange={(e) => setConfirm(e.target.value)}
+                  disabled={!unlocked}
+                  required={unlocked}
+                />
+              </Field>
+            </div>
+          )}
 
-          {checking && <p className="muted small">নম্বর যাচাই হচ্ছে…</p>}
-          {error && <Notice tone="error">{error}</Notice>}
+          {busy && <AuthWait label="সাইন আপ জমা হচ্ছে…" />}
+          {error && <div className="auth-reveal"><Notice tone="error">{error}</Notice></div>}
           <button type="submit" className="btn btn-primary btn-block" disabled={busy || checking}>
             {busy ? 'জমা হচ্ছে…' : unlocked ? 'সাইন আপ করুন' : 'নম্বর যাচাই করুন'}
           </button>
