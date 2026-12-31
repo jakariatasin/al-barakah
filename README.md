@@ -51,6 +51,7 @@ Next.js 15 (App Router) + TypeScript + Supabase দিয়ে তৈরি ব
    3. `003_investments_audit.sql`
    4. `004_admin_summaries_and_member_access.sql`
    5. `005_phone_login_approval.sql`
+   6. `006_admin_investment_entry.sql`
 4. এরপর `supabase/seed.sql` চালান (৩০ জন সদস্যের প্রাথমিক তালিকা, মোট জমা ৳৩,৬৬,০০০)।
    ফাইলটি `.gitignore`-এ আছে, তাই পাবলিক রিপো-তে যাবে না।
 
@@ -152,11 +153,11 @@ supabase/
 ### ডেটাবেজ টেবিল
 `members`, `deposits`, `messages`, `projects`, `documents`, `announcements`,
 `opinions`, `investments`, `installments`, `ledger`, `settings`, `audit_log`,
-`deposit_requests`, `request_limits`
+`deposit_requests`, `investment_requests`, `request_limits`
 
 মূল ফাংশন: `is_admin()`, `current_member_id()`, `public_stats()`, `association_total()`,
 `record_deposit(...)`, `reverse_deposit(...)`, `admin_member_summaries()`,
-`decide_investment(...)`, `log_change()` (ট্রিগার)।
+`decide_investment(...)`, `admin_record_investment(...)`, `log_change()` (ট্রিগার)।
 
 নিরাপত্তা মডেল: **RLS** চালু। সদস্য শুধু নিজের data দেখেন; সক্রিয় অ্যাডমিন সব দেখেন/বদলান;
 পাবলিক শুধু সেটিংস পড়তে পারেন (যোগাযোগ ও আমাদের সম্পর্কে)। প্রকাশিত প্রকল্প/নথি/ঘোষণা শুধু লগইন করা সক্রিয় সদস্য ও অ্যাডমিন দেখেন। মতামত সার্ভার API দিয়ে আসে।
